@@ -28,6 +28,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
 .head h1{font-size:28px;line-height:1.15}
 .head p{margin:0;color:var(--muted);font-size:15px}
+.find{position:relative;flex:1 1 240px;max-width:340px;margin-left:auto}
+.find input{width:100%;height:40px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.find ul{position:absolute;z-index:6;left:0;right:0;top:44px;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.14);max-height:320px;overflow-y:auto;display:none}
+.find li button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 9px;border-radius:7px;font-size:15px;line-height:1.3}
+.find li button:hover,.find li button:focus-visible{background:var(--bg)}
+.find li span{display:block;color:var(--muted);font-size:13.5px}
+.find .none{padding:8px 10px;color:var(--muted);font-size:14.5px}
+.welcome{display:none;position:relative;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:10px 40px 10px 14px}
+.welcome strong{font-family:var(--display);font-size:17px}
+.welcome ol{margin:4px 0 0;padding-left:20px;display:grid;gap:2px;font-size:15px}
+.welcome .x{position:absolute;right:6px;top:4px;width:36px;height:36px;border:0;background:none;font-size:20px;color:var(--muted)}
+.how summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.how summary::-webkit-details-marker{display:none}
+.how summary h2{margin:0}
+.how summary::after{content:"Show";font-size:14px;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:2px 12px}
+.how details[open] summary::after{content:"Hide"}
+.how details[open] ul{margin-top:8px}
 .k1{color:#d1603d}.k2{color:#2f7fd1}.k3{color:#3f9d4f}
 .globe{position:relative;flex:1;min-height:260px;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
 .globe canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -62,7 +79,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   <header class="head">
     <h1>Where <span class="k1">Zach</span>, <span class="k2">Ellen</span> &amp; <span class="k3">Lucas</span> come from</h1>
     <p>Press Play, or drag the slider, to watch 900 years of the family moving across the globe.</p>
+    <div class="find"><input type="search" id="q" placeholder="Find a person by name" aria-label="Find a person by name" autocomplete="off"><ul id="qr"></ul></div>
   </header>
+  <div class="welcome" id="welcome"><button class="x" id="wx" aria-label="Close this introduction">×</button><strong>New here? Three ways in</strong>
+    <ol><li><b>Press Play</b> to watch the family spread across the map, year by year.</li><li><b>Pick a grandparent</b> to see only the people behind them.</li><li><b>Search a name</b>, or tap any dot, to follow one person's line down to the kids.</li></ol></div>
   <div class="globe" id="globe">
     <canvas id="cv" aria-label="Globe showing where ancestors were born in the selected year"></canvas>
     <div class="yearbox"><b id="yr">2026</b><span id="mapyr">Map shows the borders of 2010</span><span class="hist" id="hist"></span></div>
@@ -128,7 +148,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .how .circ{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);margin-top:2px}
 .how .num{width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--panel);font:600 11px/18px var(--body);text-align:center;font-style:normal}
 @media (max-width:900px){html,body{height:auto}.app{grid-template-columns:minmax(0,1fr);height:auto}.stage{padding:14px 16px}.globe{flex:none;height:62vw;min-height:300px}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}.head h1{font-size:23px}.yearbox>b{font-size:40px}.hint{display:none}}
-@media (max-width:700px){.stage{padding:12px 12px 10px;gap:8px}.head h1{font-size:21px}.head p{font-size:14px}.globe{height:min(94vw,62vh);min-height:290px}.yearbox{left:10px;top:8px}.yearbox>b{font-size:34px}.yearbox span{font-size:12.5px}.yearbox .hist{max-width:58vw;font-size:12.5px}.yearbox .hist b{font-size:12.5px}.zoom{right:8px;top:8px}.zoom button{width:42px;height:42px;font-size:21px}.hint{display:block;right:8px;bottom:8px;font-size:12px}.time{grid-template-columns:minmax(0,1fr);gap:6px}.play{grid-row:auto;width:100%;height:44px}.jumps{grid-column:1;gap:6px}.jumps button{padding:8px 13px;font-size:15px}.time input[type=range]{height:30px}#cardslot .card{position:relative;left:auto;bottom:auto;max-width:none;max-height:none;overflow:visible}.side{padding:16px 14px 28px}.bar{grid-template-columns:118px minmax(0,1fr) 44px}.gps button,.lines button,.seg button{min-height:44px}.story{padding:10px}}
+@media (max-width:700px){.find{flex-basis:100%;max-width:none;margin-left:0}.find input{height:44px}.stage{padding:12px 12px 10px;gap:8px}.head h1{font-size:21px}.head p{font-size:14px}.globe{height:min(94vw,62vh);min-height:290px}.yearbox{left:10px;top:8px}.yearbox>b{font-size:34px}.yearbox span{font-size:12.5px}.yearbox .hist{max-width:58vw;font-size:12.5px}.yearbox .hist b{font-size:12.5px}.zoom{right:8px;top:8px}.zoom button{width:42px;height:42px;font-size:21px}.hint{display:block;right:8px;bottom:8px;font-size:12px}.time{grid-template-columns:minmax(0,1fr);gap:6px}.play{grid-row:auto;width:100%;height:44px}.jumps{grid-column:1;gap:6px}.jumps button{padding:8px 13px;font-size:15px}.time input[type=range]{height:30px}#cardslot .card{position:relative;left:auto;bottom:auto;max-width:none;max-height:none;overflow:visible}.side{padding:16px 14px 28px}.bar{grid-template-columns:118px minmax(0,1fr) 44px}.gps button,.lines button,.seg button{min-height:44px}.story{padding:10px}}
 button,input[type=range]{touch-action:manipulation}
 </style>
 <aside class="side">
@@ -137,8 +157,8 @@ button,input[type=range]{touch-action:manipulation}
     <p class="sub">Choose a grandparent to light up everyone who came before them.</p>
     <div class="gps" id="gps"></div>
   </section>
-  <section class="how">
-    <h2>How to read the globe</h2>
+  <section class="how"><details id="howd">
+    <summary><h2>How to read the globe</h2></summary>
     <ul>
       <li><i class="dot"></i><span>Each dot is one ancestor. It starts where that person was born and moves when a census, a child's birth or a death record shows they lived somewhere else.</span></li>
       <li><i class="dot hollow"></i><span>A solid dot has at least one record attached on FamilySearch. A hollow dot has none, so it rests on other researchers' word.</span></li>
@@ -148,6 +168,7 @@ button,input[type=range]{touch-action:manipulation}
       <li><i class="circ"></i><span>A shaded circle counts earlier ancestors, before about 1600, whom the tree lists by name and country only. Bigger circle, more people.</span></li>
       <li><i class="num">1</i><span>Click any dot or line to see that person's route down to the kids, one numbered stop per generation.</span></li>
     </ul>
+  </details>
   </section>
   <section>
     <h2 id="aliveh">Ancestors alive in 2026</h2>
@@ -171,6 +192,7 @@ button,input[type=range]{touch-action:manipulation}
     <div class="stories" id="stories"></div>
   </section>
   <p class="note">Built from the shared FamilySearch tree as it stood in December 2026. The nearest 16 generations are drawn as individual dots, with town-level birthplaces for the nearest 12. Eight more generations, about 39,500 named people back to the 1100s, are counted by country. The tree is edited by many people and most early entries have no records attached, so treat anything before 1800 as a lead to check and anything before 1500 as family legend. Stories marked "doubtful" are in the tree but probably wrong. Historical borders are from the open historical-basemaps dataset and are approximate.</p>
+  <p class="note"><b>Last updated 11 December 2026.</b> See something wrong, or know something the atlas doesn't? Tell Matt, and he will correct it.</p>
 </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -198,7 +220,7 @@ const HER={
  anne:[["Irish",75.0],["German",21.9],["Unknown",3.1]]};
 const HERN=[["kids","The kids"],["matt","Matt"],["leslie","Leslie"],["gary","Gary"],["margaret","Margaret"],["john","John"],["anne","Anne"]];
 const GP=[{k:"gary",n:"Gary Brown",f:"Gary David Brown",by:1952,short:"Gary",lines:"Brown and Fraser families",yrs:"1952–2015",c:"#d1603d"},
- {k:"margaret",n:"Margaret Palumbo",f:"Margaret Palumbo",by:1959,short:"Margaret",lines:"Palumbo and a Campo families",yrs:"",c:"#8f3fb0"},
+ {k:"margaret",n:"Margaret Palumbo",f:"Margaret Palumbo",by:1959,short:"Margaret",lines:"Palumbo and Campo families",yrs:"",c:"#8f3fb0"},
  {k:"john",n:"John Phillips",f:"John Phillips",by:1955,short:"John",lines:"Phillips and Brown families",yrs:"",c:"#2f7fd1"},
  {k:"anne",n:"Anne O'Donnell",f:"Anne O'Donnell",by:1956,short:"Anne",lines:"O'Donnell and O'Connor families",yrs:"",c:"#3f9d4f"}];
 // y year, b branch, t title, x text, la/lo place, p place name, d doubtful
@@ -249,7 +271,7 @@ const STORIES=[
  {y:1842,b:3,t:"The a Campos of Limburg",x:"Jan Bernard a Campo is born in 1842. Dutch civil records place the a Campo family around Heerlen and the Boshouwers family at Hoensbroek, a few miles away.",la:50.9,lo:5.95,p:"Limburg, Netherlands",w:"Jan Bernard a Campo"},
  {y:1893,b:2,t:"The Catanzaros are in Ohio",x:"Liborio Catanzaro and Agatha Seminara were both born in Sicily. Their daughter Rose Marie is born in Clark County in 1893.",la:39.92,lo:-83.81,p:"Clark County, Ohio",w:"Liborio Catanzaro"},
  {y:1913,b:2,t:"Leo Palumbo is born in Indiana",x:"Son of Cosimo Palumbo, known as James, who was born in Sicily in 1887 and lived to 1984, and Rose Marie Catanzaro.",la:40.75,lo:-86.36,p:"Cass County, Indiana",w:"Leo Joseph Palumbo"},
- {y:1925,b:3,t:"Louise a Campo is born in Payette",x:"Daughter of Eugene a Campo and Josephine Boshouwers, both born in Dutch Limburg. Eugene dies that same year.",la:44.08,lo:-116.93,p:"Payette, Idaho",w:"Louise Campo"},
+ {y:1925,b:3,t:"Louise Campo is born in Payette",x:"Daughter of Eugene a Campo and Josephine Boshouwers, both born in Dutch Limburg. The family name was a Campo in the Netherlands and became Campo in America. Eugene dies that same year.",la:44.08,lo:-116.93,p:"Payette, Idaho",w:"Louise Campo"},
  {y:1959,b:2,t:"Margaret Palumbo is born in Oregon",x:"In Ontario, across the Snake River from Payette, where her mother was born. The Sicilian and Dutch families meet here.",la:44.03,lo:-116.96,p:"Ontario, Oregon",w:"Margaret Palumbo"},
  {y:1952,b:0,t:"Gary Brown is born in Oregon",x:"Son of Robert Brown, born in Klamath County, and Clara Fraser, born in Latah County, Idaho. The Brown, Sparks, Fraser and Riley families meet in him. He died in 2015.",la:45.67,lo:-118.79,p:"Umatilla County, Oregon",w:"Gary David Brown"},
  {y:1831,b:6,t:"The O'Donnells are in Canada",x:"James O'Donnell and Elizabeth Brennan, both born in Ireland. Their son Michael is born in Carleton County in 1831. The family later settles at Prairie du Chien, Wisconsin.",la:45.3,lo:-75.8,p:"Carleton County, Upper Canada",w:"James O'Donnell",wy:1810},
@@ -484,6 +506,19 @@ new ResizeObserver(resize).observe($("globe"));
 new MutationObserver(()=>{draw();drawStrip();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 {const mq=matchMedia("(max-width:700px)"),place=()=>{(mq.matches?$("cardslot"):$("globe")).appendChild($("card"));};place();mq.addEventListener("change",place);
  if(COARSE){$("hint").textContent="Drag to turn · pinch to zoom · tap a dot or a line";document.querySelectorAll(".side .sub,.how span").forEach(el=>{el.textContent=el.textContent.replace("Point at one to spotlight it. Click to hide or show it.","Tap one to hide or show it.").replace(/\bClick\b/g,"Tap");});}}
+// name search
+{const q=$("q"),qr=$("qr"),nz=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let res=[];
+ const close=()=>{qr.style.display="none";};
+ const go=p=>{close();q.value=p.n;q.blur();stop();selStory=null;hoverArc=null;if(p.w==="K"){setJourney(null);setYear(2026);flyTo(p.lo,p.la);return;}
+   setJourney(p);setYear(Math.min(2026,p.dy==="L"?2026:p.by+25),true);journeyCard();if(p.jl)flyTo(p.lo,p.la);draw();sidebar();if(innerWidth<=900)$("globe").scrollIntoView({behavior:"smooth",block:"start"});};
+ const run=()=>{const t=nz(q.value.trim());if(t.length<2){close();return;}const ws=t.split(/\s+/);
+   res=P.filter(p=>{const n=nz(p.n);return ws.every(w=>n.includes(w));}).sort((a,b)=>(a.d-b.d)||(a.by-b.by)).slice(0,12);
+   qr.innerHTML=res.length?res.map((p,i)=>'<li><button data-i="'+i+'">'+p.n+'<span>'+yrsOf(p)+(p.pl?" · "+p.pl:"")+" · "+(p.w==="K"?"the kids":rel(p).toLowerCase())+'</span></button></li>').join(""):'<li class="none">No one by that name in the atlas.</li>';
+   qr.style.display="block";qr.querySelectorAll("button").forEach(b=>b.onclick=()=>go(res[+b.dataset.i]));};
+ q.addEventListener("input",run);q.addEventListener("focus",run);q.addEventListener("keydown",e=>{if(e.key==="Enter"&&res.length){e.preventDefault();go(res[0]);}if(e.key==="Escape"){close();q.blur();}});
+ document.addEventListener("pointerdown",e=>{if(!e.target.closest(".find"))close();});}
+// first-visit welcome
+{let seen=false;try{seen=localStorage.getItem("atlasWelcome")==="1";}catch(e){}const w=$("welcome");if(!seen)w.style.display="block";$("wx").onclick=()=>{w.style.display="none";try{localStorage.setItem("atlasWelcome","1");}catch(e){}resize();};}
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{draw();drawStrip();});
 loadMap(year);sidebar();
 fetch("data.json").then(r=>r.json()).then(d=>{parse(d);draw();drawStrip();sidebar();}).catch(()=>{$("alivesub").textContent="The family data file did not load. Reload the page to try again.";});
