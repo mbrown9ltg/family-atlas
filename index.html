@@ -110,12 +110,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .jumps{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
 .jumps button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums}
 .jumps button:hover{border-color:var(--accent)}
+.lmode{grid-column:2;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.lmode button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:14px}
+.lmode button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
   <div class="time">
     <button class="play" id="play" aria-label="Play through time">▶ Play</button>
     <canvas class="strip" id="strip" aria-hidden="true"></canvas>
     <input type="range" id="slider" min="1100" max="2026" step="1" value="2026" aria-label="Year">
     <div class="jumps" id="jumps"></div>
+    <div class="lmode" id="lmode" role="group" aria-label="Which lines to draw"><span>Lines</span><button data-m="routes" class="on" title="Moves of the last 60 years, with people who made the same move drawn as one line">Routes</button><button data-m="all" title="One line for every person, kept for all time">Every line</button><button data-m="off" title="No lines, dots only">Off</button></div>
   </div>
 </main>
 <style>
@@ -158,7 +162,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .how .circ{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);margin-top:2px}
 .how .num{width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--panel);font:600 11px/18px var(--body);text-align:center;font-style:normal}
 @media (max-width:900px){html,body{height:auto}.app{grid-template-columns:minmax(0,1fr);height:auto}.stage{padding:14px 16px}.globe{flex:none;height:62vw;min-height:300px}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}.head h1{font-size:23px}.yearbox>b{font-size:40px}.hint{display:none}}
-@media (max-width:700px){.find{flex-basis:100%;max-width:none;margin-left:0}.find input{height:44px}.stage{padding:12px 12px 10px;gap:8px}.head h1{font-size:21px}.head p{font-size:14px}.globe{height:min(94vw,62vh);min-height:290px}.yearbox{left:10px;top:8px}.yearbox>b{font-size:34px}.yearbox span{font-size:12.5px}.yearbox .hist{max-width:58vw;font-size:12.5px}.yearbox .hist b{font-size:12.5px}.zoom{right:8px;top:8px}.zoom button{width:42px;height:42px;font-size:21px}.hint{display:block;right:8px;bottom:8px;font-size:12px}.time{grid-template-columns:minmax(0,1fr);gap:6px}.play{grid-row:auto;width:100%;height:44px}.jumps{grid-column:1;gap:6px}.jumps button{padding:8px 13px;font-size:15px}.time input[type=range]{height:30px}#cardslot .card{position:relative;left:auto;bottom:auto;max-width:none;max-height:none;overflow:visible}.side{padding:16px 14px 28px}.bar{grid-template-columns:118px minmax(0,1fr) 44px}.gps button,.lines button,.seg button{min-height:44px}.story{padding:10px}}
+@media (max-width:700px){.lmode{grid-column:1}.lmode button{padding:8px 13px;font-size:15px}.find{flex-basis:100%;max-width:none;margin-left:0}.find input{height:44px}.stage{padding:12px 12px 10px;gap:8px}.head h1{font-size:21px}.head p{font-size:14px}.globe{height:min(94vw,62vh);min-height:290px}.yearbox{left:10px;top:8px}.yearbox>b{font-size:34px}.yearbox span{font-size:12.5px}.yearbox .hist{max-width:58vw;font-size:12.5px}.yearbox .hist b{font-size:12.5px}.zoom{right:8px;top:8px}.zoom button{width:42px;height:42px;font-size:21px}.hint{display:block;right:8px;bottom:8px;font-size:12px}.time{grid-template-columns:minmax(0,1fr);gap:6px}.play{grid-row:auto;width:100%;height:44px}.jumps{grid-column:1;gap:6px}.jumps button{padding:8px 13px;font-size:15px}.time input[type=range]{height:30px}#cardslot .card{position:relative;left:auto;bottom:auto;max-width:none;max-height:none;overflow:visible}.side{padding:16px 14px 28px}.bar{grid-template-columns:118px minmax(0,1fr) 44px}.gps button,.lines button,.seg button{min-height:44px}.story{padding:10px}}
 button,input[type=range]{touch-action:manipulation}
 </style>
 <aside class="side">
@@ -172,7 +176,7 @@ button,input[type=range]{touch-action:manipulation}
     <ul>
       <li><i class="dot"></i><span>Each dot is one ancestor. It starts where that person was born and moves when a census, a child's birth or a death record shows they lived somewhere else.</span></li>
       <li><i class="dot hollow"></i><span>A solid dot has at least one record attached on FamilySearch. A hollow dot has none, so it rests on other researchers' word.</span></li>
-      <li><i class="ln"></i><span>A solid line runs from a parent's birthplace to their child's birthplace and grows as the birth gets closer. A dotted trail shows one person's own moves.</span></li>
+      <li><i class="ln"></i><span>A solid line runs from a parent's birthplace to their child's birthplace and grows as the birth gets closer. When several people made the same move, they share one thicker line with a number on it; click it to list them. Lines fade away after about 60 years. A dotted trail shows one person's own moves.</span></li>
       <li><i class="dia"></i><span>A diamond marks a story. The full list is further down.</span></li>
       <li><i class="dot" style="border-radius:4px;background:var(--line)"></i><span>Where a relative has added a portrait on FamilySearch, it shows on that person's card.</span></li>
       <li><i class="circ"></i><span>A shaded circle counts earlier ancestors, before about 1600, whom the tree lists by name and country only. Bigger circle, more people.</span></li>
@@ -308,7 +312,7 @@ const sc=s=>s.b<0?css("--ink"):BR[s.b].c,sn=s=>s.b<0?"":" · "+BR[s.b].n+" famil
 
 const $=id=>document.getElementById(id);
 const cv=$("cv"),ctx=cv.getContext("2d"),strip=$("strip"),sctx=strip.getContext("2d");
-let P=[],places=[],countries=[],year=2026,rot=[62,-38],zoom=1,W=0,H=0,dpr=1,land=null,landYear=null,hits=[],sel=null,selStory=null,playing=null,journey=null,hoverArc=null,arcHits=[],spot=-1,sideF=-1;
+let P=[],places=[],countries=[],year=2026,rot=[62,-38],zoom=1,W=0,H=0,dpr=1,land=null,landYear=null,hits=[],sel=null,selStory=null,playing=null,journey=null,hoverArc=null,lineMode="routes",hoverKey=null,arcHits=[],spot=-1,sideF=-1;
 const hidden=new Set(),mapCache={};let DEEP=null;
 const proj=d3.geoOrthographic().clipAngle(90).precision(.4),path=d3.geoPath(proj,ctx),grat=d3.geoGraticule10();
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -385,7 +389,7 @@ function draw(){
       if(boxes.some(o=>b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1]))continue; boxes.push(b);ctx.fillText(tx,xy[0]-w/2,xy[1]);shown_++; }
     if("letterSpacing" in ctx)ctx.letterSpacing="0px";ctx.globalAlpha=1; }
   // journeys: a line grows from a parent's birthplace to the child's over the 25 years before the child is born
-  ctx.lineCap="round";arcHits=[];const sample=!playing&&!dragFrom,later=[];
+  ctx.lineCap="round";arcHits=[];const sample=!playing&&!dragFrom,later=[],bund=new Map();
   const strokeArc=(a,b,col,al,w,dash)=>{ctx.beginPath();path({type:"LineString",coordinates:[a,b]});ctx.setLineDash(dash||[]);ctx.strokeStyle=col;ctx.globalAlpha=al;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([]);};
   const arrow=(a,b,col,size)=>{if(d3.geoDistance(center,b)>1.5)return;const p1=proj(d3.geoInterpolate(a,b)(.92)),p2=proj(b),ang=Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);ctx.save();ctx.translate(p2[0],p2[1]);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(-3-size,-size*.6);ctx.lineTo(-3-size,size*.6);ctx.closePath();ctx.globalAlpha=1;ctx.fillStyle=col;ctx.fill();ctx.restore();};
   for(const p of P){ if(p.ch<0||!p.jl)continue; const c=P[p.ch]; if(!c||!c.jl||!c.by)continue;
@@ -394,21 +398,39 @@ function draw(){
     if(!inDown&&!shown(p))continue;
     let t=(year-(c.by-25))/25; if(t<=0&&!inDown)continue; t=Math.max(0,Math.min(1,t));
     const full=t>=1,age=year-c.by,col=color(p),it=d3.geoInterpolate(p.jl,c.jl),end=full?c.jl:it(Math.max(t,.03));
-    if(inDown||inUp||hoverArc===p)later.push([p,c,full,t,end,inDown,inUp]);
-    else{ if(!sample&&full&&age>45&&p.d>9)continue; let al=full?(age<=45?.85-.5*age/45:.09):.9,w=full?(age<=45?1.6:.7):1.8; if(journey)al*=.2; if(spot>=0&&p.br!==spot)al*=.15;
+    const special=inDown||inUp||hoverArc===p;
+    if(!special){
+      if(lineMode==="off")continue;
+      if(lineMode==="routes"){ if(journey||(full&&age>60))continue; if(spot>=0&&p.br!==spot)continue; if(p.kd===undefined)p.kd=d3.geoDistance(p.jl,c.jl)*6371; if(p.kd<120)continue;
+        const g=Math.max(2.5,14/Math.sqrt(zoom)),ka=Math.floor(p.jl[0]/g)+","+Math.floor(p.jl[1]/g),kb=Math.floor(c.jl[0]/g)+","+Math.floor(c.jl[1]/g); if(ka===kb)continue; const key=ka+">"+kb;
+        let B=bund.get(key); if(!B){B={key,n:0,a:[0,0],b:[0,0],t:0,age:1e9,m:[],br:{}};bund.set(key,B);}
+        B.n++;B.a[0]+=p.jl[0];B.a[1]+=p.jl[1];B.b[0]+=c.jl[0];B.b[1]+=c.jl[1];B.t=Math.max(B.t,t);B.age=Math.min(B.age,full?age:0);B.m.push([p,c]);B.br[p.br]=(B.br[p.br]||0)+1; continue; }
+      else if(!sample&&full&&age>45&&p.d>9)continue; }
+    if(special)later.push([p,c,full,t,end,inDown,inUp]);
+    else{ let al=full?(age<=45?.85-.5*age/45:.09):.9,w=full?(age<=45?1.6:.7):1.8;
+      if(journey)al*=.2; if(spot>=0&&p.br!==spot)al*=.15; if(hoverArc)al*=.22;
       strokeArc(p.jl,end,col,al,w);
-      if(!journey&&(spot<0||p.br===spot)){ if(!full){ if(d3.geoDistance(center,end)<1.5){const xy=proj(end);ctx.beginPath();ctx.arc(xy[0],xy[1],2.6,0,6.3);ctx.fillStyle=col;ctx.globalAlpha=1;ctx.fill();} } else if(age<=20)arrow(p.jl,c.jl,col,6); } }
+      if(!journey&&!hoverArc&&(spot<0||p.br===spot)){ if(!full){ if(d3.geoDistance(center,end)<1.5){const xy=proj(end);ctx.beginPath();ctx.arc(xy[0],xy[1],2.6,0,6.3);ctx.fillStyle=col;ctx.globalAlpha=1;ctx.fill();} } else if(age<=20)arrow(p.jl,c.jl,col,6); } }
     if(sample&&t>0){const pts=[];for(let k=0;k<=10;k++){const g=it(k/10*t);if(d3.geoDistance(center,g)<1.5)pts.push(proj(g));}if(pts.length>1)arcHits.push([p,c,pts]);}
   }
+  if(bund.size){ const bs=[...bund.values()].sort((x,y)=>y.n-x.n); if(hoverKey&&!bund.has(hoverKey))hoverKey=null; ctx.font="700 10px "+css("--body");ctx.textBaseline="middle";
+    for(const B of bs){ const a=[B.a[0]/B.n,B.a[1]/B.n],b=[B.b[0]/B.n,B.b[1]/B.n],it=d3.geoInterpolate(a,b),full=B.t>=1,end=full?b:it(Math.max(B.t,.03));
+      let top=-2,tn=0;for(const k in B.br)if(B.br[k]>tn){tn=B.br[k];top=+k;} const rep_=B.m.find(m=>m[0].br===top)||B.m[0],col=color(rep_[0]);
+      const hov=hoverKey===B.key,w=Math.min(9,1.3+1.15*Math.log2(B.n)); let al=full?.9-.6*B.age/60:.95; if(hoverKey&&!hov)al*=.2;
+      strokeArc(a,end,panel,Math.min(1,al+.1),w+(hov?5:2.2)); if(hov)strokeArc(a,end,ink,1,w+2.4); strokeArc(a,end,col,al,w);
+      if(full||B.t>.25)arrow(a,b,col,Math.min(11,5+w*.7));
+      if(B.n>1&&(!hoverKey||hov)){const mid=it(Math.min(B.t,1)*.5);if(d3.geoDistance(center,mid)<1.45){const xy=proj(mid),tx=String(B.n),tw=ctx.measureText(tx).width,r=Math.max(8,tw/2+4.5);ctx.globalAlpha=1;ctx.beginPath();ctx.arc(xy[0],xy[1],r,0,6.3);ctx.fillStyle=panel;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.stroke();ctx.fillStyle=ink;ctx.fillText(tx,xy[0]-tw/2,xy[1]+.5);}}
+      if(sample){const pts=[];for(let k=0;k<=10;k++){const gq=it(k/10*Math.min(1,B.t));if(d3.geoDistance(center,gq)<1.5)pts.push(proj(gq));}if(pts.length>1)arcHits.push([rep_[0],rep_[1],pts,B]);} }
+    ctx.globalAlpha=1; }
   for(const [p,c,full,t,end,inDown,inUp] of later){ const col=color(p);
     if(inDown){ if(!full)strokeArc(p.jl,c.jl,col,.5,1.6,[4,5]); if(t>0)strokeArc(p.jl,end,col,1,3.4); arrow(p.jl,c.jl,col,9); }
     else if(inUp){ strokeArc(p.jl,end,col,.6,1.5); if(full)arrow(p.jl,c.jl,col,5); }
-    if(hoverArc===p){ strokeArc(p.jl,end,ink,1,5.5); strokeArc(p.jl,end,col,1,3.2); arrow(p.jl,c.jl,col,9); } }
+    if(hoverArc===p){ strokeArc(p.jl,end,panel,1,9); strokeArc(p.jl,end,ink,1,6); strokeArc(p.jl,end,col,1,3.6); arrow(p.jl,c.jl,col,10); } }
   ctx.globalAlpha=1;
   // people alive this year, at their birthplace; everyone on a traced journey stays visible
   hits=[];
   for(const p of P){ if(!p.path||!shown(p))continue; const inJ=!!journey&&journey.ds.has(p.i); if(!inJ&&!alive(p,year))continue; if(!inJ&&!sample&&p.d>8)continue; if(journey&&!inJ&&!journey.up.has(p.i))continue;
-    const pts=trail(p,Math.min(year,endOf(p))); if(pts.length<2)continue; ctx.beginPath();path({type:"LineString",coordinates:pts});ctx.strokeStyle=color(p);ctx.globalAlpha=inJ?.95:(spot>=0&&p.br!==spot?.08:.5);ctx.lineWidth=inJ?2.4:1.1;ctx.setLineDash(inJ?[]:[1,3]);ctx.stroke();ctx.setLineDash([]); }
+    const pts=trail(p,Math.min(year,endOf(p))); if(pts.length<2)continue; ctx.beginPath();path({type:"LineString",coordinates:pts});ctx.strokeStyle=color(p);ctx.globalAlpha=inJ?.95:(spot>=0&&p.br!==spot?.08:(lineMode==="routes"?.22:.5));ctx.lineWidth=inJ?2.4:(lineMode==="routes"?.9:1.1);ctx.setLineDash(inJ?[]:[1,3]);ctx.stroke();ctx.setLineDash([]); }
   ctx.globalAlpha=1;
   for(const p of P){ if(!p.jl)continue; const inJ=!!journey&&journey.ds.has(p.i); if(!inJ&&(!alive(p,year)||!shown(p)))continue; const at=inJ&&!alive(p,year)?(year<p.by?p.jl:pos(p,endOf(p))):pos(p,year); if(d3.geoDistance(center,at)>1.5)continue;
     const xy=proj(at); let r=p.w==="K"?7:p.d<=2?5.5:p.d<=5?4:3; if(inJ)r=Math.max(r,5);
@@ -504,17 +526,18 @@ cv.addEventListener("pointercancel",e=>{endPtr(e);if(!pts.size){dragFrom=null;dr
 cv.addEventListener("pointerdown",e=>{tol=e.pointerType==="touch"?16:6;pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);if(pts.size===2){multi=true;stop();pinch={d:pdist()||1,z:zoom};dragFrom=null;$("tip").style.display="none";return;}if(pts.size>2)return;dragFrom=[e.clientX,e.clientY,rot[0],rot[1]];moved=false;});
 cv.addEventListener("pointermove",e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);if(pinch&&pts.size>=2){zoom=Math.max(.7,Math.min(9,pinch.z*pdist()/pinch.d));draw();return;}if(multi&&!dragFrom)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   if(dragFrom){const dx=e.clientX-dragFrom[0],dy=e.clientY-dragFrom[1];if(Math.abs(dx)+Math.abs(dy)>(tol>6?8:3))moved=true;if(!moved)return;const k=.28/zoom;rot=[dragFrom[2]+dx*k,Math.max(-85,Math.min(85,dragFrom[3]-dy*k))];draw();$("tip").style.display="none";return;}
-  const h=hitAt(x,y),tip=$("tip"),a=h?null:arcAt(x,y),ha=a?a[0]:null; if(ha!==hoverArc){hoverArc=ha;draw();}
+  const h=hitAt(x,y),tip=$("tip"),a=h?null:arcAt(x,y),ha=a&&!a[3]?a[0]:null,hk=a&&a[3]?a[3].key:null; if(ha!==hoverArc||hk!==hoverKey){hoverArc=ha;hoverKey=hk;draw();}
   if(!h&&!a){tip.style.display="none";cv.style.cursor="";return;}
   cv.style.cursor="pointer";
   tip.innerHTML=h?(h.t?"<b>"+h.t+"</b><br>"+h.y+" · "+h.p:face(h,44)+"<b>"+h.n+"</b><br>"+yrsOf(h)+(h.pl?"<br>Born in "+h.pl:"")+(relGP(h)?"<br>"+relGP(h):"")+(h.sc===0?"<br>No records attached":"")+"<br>Click to trace this journey")
+    :(a[3]&&a[3].n>1)?"<b>"+a[3].n+" people made this move</b><br>"+routeName(a[3])+"<br>Born "+Math.min(...a[3].m.map(m=>m[1].by))+"–"+Math.max(...a[3].m.map(m=>m[1].by))+"<br>Click to list them"
     :"<b>"+a[0].n+" → "+a[1].n+"</b><br>"+(a[0].pl||"Place not recorded")+" ("+a[0].by+") → "+(a[1].pl||"Place not recorded")+" ("+a[1].by+")<br>Click to trace this line";
   tip.style.display="block";tip.style.left=Math.max(4,Math.min(x+14,W-270))+"px";tip.style.top=Math.max(4,y-10)+"px";});
 cv.addEventListener("pointerup",e=>{if(endPtr(e))return;const was=dragFrom;dragFrom=null;if(!was)return;if(moved){draw();return;}const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=hitAt(x,y);
   if(h&&h.t){openStory(h);return;}
-  const a=h?null:arcAt(x,y),p=h||(a&&a[0]);if(!p){draw();return;}
+  const a=h?null:arcAt(x,y);if(a&&a[3]&&a[3].n>1){routeCard(a[3]);return;}const p=h||(a&&a[0]);if(!p){draw();return;}
   stop();selStory=null;hoverArc=null;setJourney(p);journeyCard();draw();sidebar();});
-cv.addEventListener("pointerleave",()=>{$("tip").style.display="none";if(hoverArc){hoverArc=null;draw();}});
+cv.addEventListener("pointerleave",()=>{$("tip").style.display="none";if(hoverArc||hoverKey){hoverArc=null;hoverKey=null;draw();}});
 
 // sidebar content
 function herBars(k){const rows=HER[k],mx=rows[0][1];$("herbars").innerHTML=rows.map(r=>'<div class="bar"><span>'+r[0]+'</span><i style="width:'+(r[1]/mx*100)+'%"></i><span>'+r[1].toFixed(1)+'%</span></div>').join("");}
@@ -540,6 +563,13 @@ new ResizeObserver(resize).observe($("globe"));
 new MutationObserver(()=>{draw();drawStrip();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 {const mq=matchMedia("(max-width:700px)"),place=()=>{(mq.matches?$("cardslot"):$("globe")).appendChild($("card"));};place();mq.addEventListener("change",place);
  if(COARSE){$("hint").textContent="Drag to turn · pinch to zoom · tap a dot or a line";document.querySelectorAll(".side .sub,.how span").forEach(el=>{el.textContent=el.textContent.replace("Point at one to spotlight it. Click to hide or show it.","Tap one to hide or show it.").replace(/\bClick\b/g,"Tap");});}}
+document.querySelectorAll("#lmode button").forEach(b=>b.onclick=()=>{lineMode=b.dataset.m;document.querySelectorAll("#lmode button").forEach(x=>x.classList.toggle("on",x===b));hoverArc=null;hoverKey=null;draw();});
+// bundled routes
+function modeOf(a){const m={};let best="",bn=0;for(const v of a){if(!v)continue;m[v]=(m[v]||0)+1;if(m[v]>bn){bn=m[v];best=v;}}return best;}
+function routeName(B){let from=modeOf(B.m.map(m=>m[0].c)),to=modeOf(B.m.map(m=>m[1].c));if(from===to||!from||!to){from=modeOf(B.m.map(m=>m[0].pl))||from;to=modeOf(B.m.map(m=>m[1].pl))||to;}return (from||"Place not recorded")+" → "+(to||"Place not recorded");}
+function routeCard(B){stop();selStory=null;const ms=B.m.slice().sort((x,y)=>x[1].by-y[1].by);
+  showCard("<h3>"+routeName(B)+"</h3><p>"+B.n+" people in the family made this move. Each line below is a parent and the child born at the far end.</p>"+'<ul class="evp">'+ms.map(m=>'<li><button data-i="'+m[0].i+'"><b>'+m[0].n+"</b> · "+yrsOf(m[0])+"<span>"+(m[0].pl||"Place not recorded")+" → "+m[1].n+", born "+m[1].by+(m[1].pl?" in "+m[1].pl:"")+"</span></button></li>").join("")+"</ul><p>"+(COARSE?"Tap":"Click")+" a name to follow that person's line down to the kids.</p>");
+  $("card").querySelectorAll(".evp button").forEach(b=>b.onclick=()=>{const p=P[+b.dataset.i];setJourney(p);journeyCard();draw();sidebar();});}
 // famous events
 function openEvent(e){stop();selStory=null;hoverArc=null;const ids=e.who.map(w=>w[0]);journey={p:null,down:[],ds:new Set(ids),up:new Set(),ev:e};setYear(e.y,true);flyTo(e.lo,e.la);
   showCard("<h3>"+e.t+"</h3><p>"+(e.y0===e.y1?e.y0:e.y0+"–"+e.y1)+" · "+ids.length+(ids.length===1?" ancestor":" ancestors")+"</p><p>"+e.x+'</p><ul class="evp">'+e.who.map(w=>{const p=P[w[0]];return '<li><button data-i="'+w[0]+'"><b>'+p.n+"</b> · "+yrsOf(p)+(w[2]==="r"?' <i class="ok">In outside records</i>':w[2]==="d"?' <i class="dis">Disputed</i>':"")+"<span>"+w[1]+" · "+(relGP(p)||rel(p)+" of the kids")+"</span></button></li>";}).join("")+"</ul><p>"+(COARSE?"Tap":"Click")+" a name to follow that person's line down to the kids. Entries without a tag rest on the family tree alone.</p>");
