@@ -54,6 +54,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .yearbox span{font-size:14px;color:var(--muted)}
 .yearbox .hist{display:block;margin-top:6px;max-width:290px;color:var(--ink);font-size:14px;line-height:1.35}
 .yearbox .hist b{display:block;font:500 14px/1.35 var(--body);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin-bottom:3px;width:fit-content}
+.yearbox .hist b.ev{pointer-events:auto;cursor:pointer;border-color:var(--accent);color:var(--accent);font-weight:600}
+.evs{display:grid;gap:6px}
+.evp{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:2px}
+.evp button{display:block;width:100%;border:0;background:none;text-align:left;padding:5px 6px;border-radius:6px;font-size:14.5px;line-height:1.35}
+.evp button:hover{background:var(--bg)}
+.evp span{display:block;color:var(--muted);font-size:13.5px}
 .zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
 .zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:18px;line-height:1}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.4;padding:7px 10px;border-radius:7px;max-width:270px;display:none;z-index:3}
@@ -169,6 +175,11 @@ button,input[type=range]{touch-action:manipulation}
       <li><i class="num">1</i><span>Click any dot or line to see that person's route down to the kids, one numbered stop per generation.</span></li>
     </ul>
   </details>
+  </section>
+  <section>
+    <h2>Famous events</h2>
+    <p class="sub">Click an event to light up the ancestors who were part of it.</p>
+    <div class="evs" id="evs"></div>
   </section>
   <section>
     <h2 id="aliveh">Ancestors alive in 2026</h2>
@@ -307,6 +318,24 @@ function relGP(p){const g=gpOf(p);if(!g||p.d<2)return "";const n=p.d-1;return g.
 // where a person is in a given year: they stay put, then move in the last few years before the next dated place
 function pos(p,y){ const a=p.path; if(!a)return p.jl; let k=0; while(k<a.length-1&&a[k+1][0]<=y)k++; const c=a[k],n=a[k+1]; if(!n||y<=c[0])return [c[1],c[2]]; const w=Math.max(1,Math.min(4,n[0]-c[0])),t=(y-(n[0]-w))/w; if(t<=0)return [c[1],c[2]]; return d3.geoInterpolate([c[1],c[2]],[n[1],n[2]])(Math.min(1,t)); }
 function trail(p,y){ const a=p.path,pts=[]; for(const q of a){ if(q[0]<=y)pts.push([q[1],q[2]]); } pts.push(pos(p,y)); return pts; }
+const EVENTS=[
+ {"h": "Jamestown is founded", "t": "Jamestown and early Virginia", "y0": 1607, "y1": 1624, "y": 1612, "la": 37.21, "lo": -76.78, "x": "Three ancestors are recorded in Virginia in the colony's first two decades.", "who": [[1423, "Landed at Old Point Comfort in 1611; later a burgess"], [1515, "Arrived as a boy in 1620"], [1533, "In Virginia by 1624"]]},
+ {"h": "The Mayflower lands at Plymouth", "t": "The Mayflower", "y0": 1620, "y1": 1620, "y": 1621, "la": 41.96, "lo": -70.67, "x": "Four passengers, all on Grandma Ellen Fraser's side. John Howland, also aboard, was the brother of another ancestor.", "who": [[1142, "Ship's cooper; signed the Mayflower Compact"], [1143, "Passenger; married John Alden"], [1607, "Passenger; died the first winter"], [1608, "His wife; died the first winter"]]},
+ {"h": "The Puritan Great Migration to New England", "t": "The Great Migration to New England", "y0": 1630, "y1": 1640, "y": 1636, "la": 42.2, "lo": -71.5, "x": "Leslie's side arrives with the Puritans.", "who": [[4640, "Crossed with the Winthrop fleet in 1630"], [4645, "Arrived on the Lyon in 1631"], [5136, "Built the fort at Saybrook in 1635"], [4606, "A first settler of Southold, 1640"]]},
+ {"h": "English Civil War", "t": "The English Civil War", "y0": 1642, "y1": 1651, "y": 1651, "la": 52.19, "lo": -2.22, "x": "One ancestor is recorded on the losing side at the last battle.", "who": [[1027, "Recorded as captured at Worcester in 1651 and shipped to Maryland"]]},
+ {"h": "Huguenots flee France", "t": "The Huguenot flight from France", "y0": 1685, "y1": 1700, "y": 1700, "la": 37.55, "lo": -77.9, "x": "French Protestants left after their rights were revoked in 1685.", "who": [[750, "Huguenot refugee; in Virginia by 1700"]]},
+ {"h": "Salem witch trials", "t": "The Salem witch trials", "y0": 1692, "y1": 1692, "y": 1692, "la": 42.52, "lo": -70.9, "x": "One ancestor on Leslie's side was among the nineteen people hanged.", "who": [[4479, "Mary Towne Eastey, hanged in September 1692"]]},
+ {"h": "French and Indian War", "t": "The French and Indian War", "y0": 1754, "y1": 1763, "y": 1758, "la": 40.5, "lo": -77.0, "x": "Two ancestors are recorded in colonial service.", "who": [[357, "Enlisted in the colonial army in Virginia, 1755"], [4397, "Private in Capt. Peabody's company, Rowley, 1760"]]},
+ {"h": "American Revolution", "t": "The American Revolution", "y0": 1775, "y1": 1783, "y": 1778, "la": 38.5, "lo": -77.5, "x": "Eleven ancestors have service recorded on their FamilySearch profiles. William Turner's is accepted by the DAR and SAR; most of the others rest on the tree alone.", "who": [[222, "Captain, Virginia militia"], [224, "Private, Virginia, 1777; DAR ancestor A117311"], [212, "Private, Cumberland County militia, Pennsylvania, 1776 to 1778"], [367, "Corporal, 13th Virginia Regiment; at Valley Forge"], [357, "3rd Virginia Regiment; at Valley Forge"], [228, "Private, 1st Light Dragoons; at the siege of Yorktown"], [359, "Recorded as a Revolutionary War soldier"], [216, "Recorded as serving in the Revolutionary War"], [236, "Recorded as serving in the Revolutionary War"], [343, "Service recorded at Wilmington, North Carolina, 1783"], [4415, "Capt. Ebenezer Miller's company, Long Island, 1775"]]},
+ {"h": "War of 1812", "t": "The War of 1812", "y0": 1812, "y1": 1815, "y": 1813, "la": 38.9, "lo": -78.5, "x": "Two ancestors have service recorded.", "who": [[74, "Military service, 1812 to 1815"], [127, "Served from Virginia"]]},
+ {"h": "Oregon Trail years", "t": "The Oregon Trail", "y0": 1843, "y1": 1860, "y": 1848, "la": 45.3, "lo": -123.1, "x": "Two generations of the Toney and Turner families crossed in 1847, twelve years before Oregon became a state.", "who": [[129, "Reached Fort Vancouver on 20 November 1847"], [130, "His wife; died in Yamhill County"], [69, "Their daughter"], [68, "Her husband; in Yamhill County by 1850"]]},
+ {"h": "Great Famine in Ireland", "t": "The Great Famine in Ireland", "y0": 1845, "y1": 1852, "y": 1848, "la": 53.4, "lo": -7.9, "x": "Two of Leslie's Irish ancestors left during the famine years.", "who": [[4349, "Reached Baltimore in 1846"], [4355, "Left County Down in 1851"]]},
+ {"h": "Bleeding Kansas", "t": "Bleeding Kansas", "y0": 1854, "y1": 1859, "y": 1856, "la": 39.31, "lo": -94.91, "x": "Kansas Territory was fought over by pro- and anti-slavery settlers.", "who": [[66, "In Kansas Territory by 1855; later went west to Oregon"]]},
+ {"h": "American Civil War", "t": "The American Civil War", "y0": 1861, "y1": 1865, "y": 1863, "la": 39.5, "lo": -86.0, "x": "Two ancestors on Matt's father's side have service recorded.", "who": [[37, "Wounded at Pittsburg Landing (Shiloh); later drew a pension"], [41, "Civil War service recorded on his profile"]]},
+ {"h": "Great wave of Italian emigration", "t": "The Italian emigration", "y0": 1880, "y1": 1920, "y": 1900, "la": 39.9, "lo": -84.5, "x": "The Palumbo, Catanzaro and Seminara families left Sicily for Ohio, Kentucky and Indiana.", "who": [[25, "In Ohio by 1893"], [26, "His wife; in Ohio by 1893"], [52, "Her father; died in Kentucky in 1927"], [23, "Died in Logansport, Indiana, in 1927"], [11, "Born in Sicily in 1887; in Indiana by 1910"]]},
+ {"h": "First World War", "t": "The First World War", "y0": 1914, "y1": 1918, "y": 1918, "la": 43.0, "lo": -100.0, "x": "One ancestor served and four more registered for the draft of 1917 and 1918.", "who": [[7, "Private, U.S. Army"], [13, "Registered for the draft at Payette, Idaho"], [17, "Registered for the draft in Yakima County, Washington"], [4314, "Registered for the draft in Suffolk County, New York"], [4318, "Registered for the draft at Buffalo, New York"]]},
+ {"h": "Second World War", "t": "The Second World War", "y0": 1939, "y1": 1945, "y": 1943, "la": 43.5, "lo": -105.0, "x": "Two of the kids' great-grandfathers entered service, and three older men registered for the 1942 draft.", "who": [[5, "Entered military service at Boise, February 1941"], [4312, "Entered military service at Buffalo, March 1943"], [9, "Registered for the draft at Juliaetta, Idaho, 1942"], [11, "Registered for the draft at Payette, 1942"], [17, "Registered for the draft at Redmond, Oregon, 1942"]]}
+];
 const HIST=[[1215,1215,"Magna Carta is sealed in England"],[1337,1453,"Hundred Years' War between England and France"],[1347,1351,"The Black Death sweeps Europe"],[1455,1487,"Wars of the Roses in England"],[1492,1492,"Columbus reaches the Americas"],[1517,1525,"The Protestant Reformation begins"],[1568,1648,"The Dutch fight for independence from Spain"],[1607,1607,"Jamestown is founded"],[1618,1648,"Thirty Years' War in the German lands"],[1620,1620,"The Mayflower lands at Plymouth"],[1630,1640,"The Puritan Great Migration to New England"],[1642,1651,"English Civil War"],[1664,1664,"New Netherland becomes New York"],[1675,1676,"King Philip's War in New England"],[1685,1700,"Huguenots flee France"],[1692,1692,"Salem witch trials"],[1707,1707,"England and Scotland unite"],[1754,1763,"French and Indian War"],[1775,1783,"American Revolution"],[1783,1785,"Loyalists resettle in New Brunswick"],[1787,1800,"The Ohio country opens to settlers"],[1803,1803,"Louisiana Purchase"],[1812,1815,"War of 1812"],[1825,1825,"The Erie Canal opens"],[1843,1860,"Oregon Trail years"],[1845,1852,"Great Famine in Ireland"],[1848,1855,"California Gold Rush"],[1850,1855,"Oregon donation land claims"],[1854,1859,"Bleeding Kansas"],[1859,1859,"Oregon becomes a state"],[1861,1865,"American Civil War"],[1861,1871,"Italy is unified"],[1862,1890,"Homestead Act draws settlers west"],[1869,1869,"The transcontinental railroad is finished"],[1880,1920,"Great wave of Italian emigration"],[1889,1895,"Oklahoma land runs"],[1890,1890,"Idaho becomes a state"],[1914,1918,"First World War"],[1929,1939,"Great Depression"],[1939,1945,"Second World War"]];
 function histAt(y){ const pt=[],rg=[]; for(const h of HIST){ if(h[0]===h[1]){ if(Math.abs(y-h[0])<=2)pt.push(h); } else if(y>=h[0]&&y<=h[1])rg.push(h); } rg.sort((a,b)=>(a[1]-a[0])-(b[1]-b[0])); return pt.concat(rg).slice(0,3); }
 function endOf(p){return p.dy==="L"?2026:(p.dy||p.by+70);}
@@ -403,6 +432,7 @@ function draw(){
   ctx.font="500 12px "+css("--body");
   const kidStory=STORIES.some(s=>s.y<=year&&year-s.y<=12&&Math.abs(s.la-45.52)<1&&Math.abs(s.lo+122.68)<1);
   for(const h of hits){const p=h[3];if(p.t||journey||!(p.w==="K"||(zoom>2.2&&p.d<=1))||(p.w==="K"&&kidStory&&zoom<=1.6))continue;ctx.fillStyle=ink;ctx.fillText(p.n,h[0]+h[2]+4,h[1]);}
+  if(journey&&journey.ev){ctx.font="600 12px "+css("--body");ctx.textBaseline="middle";const bx=[];for(const h of hits){const p=h[3];if(p.t||!journey.ds.has(p.i))continue;const w=ctx.measureText(p.n).width,b=[h[0]+h[2]+5,h[1]-9,w+6,18];let k=0;while(k<14&&bx.some(o=>b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])){b[1]+=19;k++;}bx.push(b);ctx.fillStyle=panel;ctx.globalAlpha=.9;ctx.fillRect(b[0],b[1],b[2],b[3]);ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(p.n,b[0]+3,b[1]+9);}}
   if(journey){ctx.font="600 11px "+css("--body");ctx.textBaseline="middle";let lastP=null;journey.down.forEach((p,k)=>{ if(!p.jl)return; if(lastP&&Math.abs(lastP[0]-p.jl[0])+Math.abs(lastP[1]-p.jl[1])<.8)return; lastP=p.jl; if(d3.geoDistance(center,p.jl)>1.5)return;
     const xy=proj(p.jl),tx=String(k+1),w=ctx.measureText(tx).width;ctx.fillStyle=ink;ctx.beginPath();ctx.arc(xy[0]+12,xy[1]-11,8.5,0,6.3);ctx.fill();ctx.fillStyle=panel;ctx.fillText(tx,xy[0]+12-w/2,xy[1]-10.5); });}
 }
@@ -425,9 +455,9 @@ function sidebar(){
   const scd=al.filter(p=>p.sc!==null);if(scd.length)$("alivesub").textContent+=" "+scd.filter(p=>p.sc>0).length+" of them have at least one record attached.";
   const dcs=deepCounts(year);if(dcs)$("alivesub").textContent=(al.length?al.length+" ancestors shown as dots, counted below by birthplace. ":"")+"The tree names "+dcs.tot.toLocaleString()+" more from earlier generations, shown as shaded circles by country.";
   const mx=top.length?top[0][1]:1;$("alivebars").innerHTML=top.map(r=>'<div class="bar"><span>'+r[0]+'</span><i style="width:'+(r[1]/mx*100)+'%"></i><span>'+r[1]+'</span></div>').join("");
-  document.querySelectorAll(".story").forEach(el=>{const s=STORIES[+el.dataset.i];el.classList.toggle("later",s.y>year);el.classList.toggle("on",s===selStory);});
+  document.querySelectorAll("#stories .story").forEach(el=>{const s=STORIES[+el.dataset.i];el.classList.toggle("later",s.y>year);el.classList.toggle("on",s===selStory);});
 }
-function setYear(y,keep){year=Math.max(YMIN,Math.min(2026,Math.round(y)));$("yr").textContent=year;$("slider").value=year;$("hist").innerHTML=histAt(year).map(h=>"<b>"+(h[0]===h[1]?h[0]:h[0]+"–"+h[1])+" · "+h[2]+"</b>").join("");if(!keep)selStory=null;loadMap(year);draw();drawStrip();sidebar();}
+function setYear(y,keep){year=Math.max(YMIN,Math.min(2026,Math.round(y)));$("yr").textContent=year;$("slider").value=year;$("hist").innerHTML=histAt(year).map(h=>{const e=EVENTS.findIndex(v=>v.h===h[2]);return (e>=0?'<b class="ev" role="button" tabindex="0" data-e="'+e+'">':"<b>")+(h[0]===h[1]?h[0]:h[0]+"–"+h[1])+" · "+h[2]+(e>=0?" · "+EVENTS[e].who.length+" in the family ›":"")+"</b>";}).join("");if(!keep)selStory=null;loadMap(year);draw();drawStrip();sidebar();}
 function flyTo(lo,la){const from=rot.slice(),to=[-lo,-la],t0=performance.now(),dur=matchMedia("(prefers-reduced-motion:reduce)").matches?1:900;const it=d3.interpolate(from,to);
   (function step(t){const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;rot=it(e);draw();if(k<1)requestAnimationFrame(step);})(t0);}
 function showCard(html){const c=$("card");c.innerHTML='<button class="x" aria-label="Close">×</button>'+html;c.style.display="block";c.querySelector(".x").onclick=()=>{c.style.display="none";sel=null;selStory=null;journey=null;if(sideF>=0){sideF=-1;markGP();filterStories();}draw();sidebar();};c.scrollTop=0;}
@@ -458,7 +488,7 @@ function hitAt(x,y){let best=null,bd=1e9;for(const h of hits){const d=Math.hypot
 // controls
 $("slider").addEventListener("input",e=>{stop();setYear(+e.target.value);});
 function stop(){if(playing){cancelAnimationFrame(playing);playing=null;$("play").textContent="▶ Play";$("play").setAttribute("aria-label","Play through time");draw();}}
-$("play").onclick=()=>{ if(playing){stop();return;} if(journey)setYear(Math.max(YMIN,journey.p.by-3),true); else if(year>=2026)setYear(1580); let last=performance.now(),acc=year; playing=1; $("play").textContent="❚❚ Pause";$("play").setAttribute("aria-label","Pause");
+$("play").onclick=()=>{ if(playing){stop();return;} if(journey&&journey.ev){journey=null;$("card").style.display="none";}if(journey)setYear(Math.max(YMIN,journey.p.by-3),true); else if(year>=2026)setYear(1580); let last=performance.now(),acc=year; playing=1; $("play").textContent="❚❚ Pause";$("play").setAttribute("aria-label","Pause");
   (function tick(t){acc+=(t-last)/1000*(journey?11:14);last=t;if(acc>=2026){setYear(2026,true);stop();return;}if(Math.round(acc)!==year)setYear(acc,true);if(journey){followJ();draw();}playing=requestAnimationFrame(tick);})(last); };
 [["1200",1200],["1400",1400],["1620",1620],["1700",1700],["1776",1776],["1850",1850],["1900",1900],["1950",1950],["Today",2026]].forEach(j=>{const b=document.createElement("button");b.textContent=j[0];b.onclick=()=>{stop();setYear(j[1]);};$("jumps").appendChild(b);});
 $("zin").onclick=()=>{zoom=Math.min(9,zoom*1.4);draw();};$("zout").onclick=()=>{zoom=Math.max(.7,zoom/1.4);draw();};
@@ -487,7 +517,7 @@ function herBars(k){const rows=HER[k],mx=rows[0][1];$("herbars").innerHTML=rows.
 function setHer(k){$("seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.k===k));herBars(k);}
 HERN.forEach(h=>{const b=document.createElement("button");b.dataset.k=h[0];b.textContent=h[1];b.onclick=()=>setHer(h[0]);$("seg").appendChild(b);});setHer("kids");
 function markGP(){document.querySelectorAll("#gps button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===sideF));}
-function filterStories(){document.querySelectorAll(".story").forEach(el=>{const s=STORIES[+el.dataset.i];el.style.display=(sideF<0||s.b<0||Math.floor(s.b/2)===sideF)?"":"none";});
+function filterStories(){document.querySelectorAll("#stories .story").forEach(el=>{const s=STORIES[+el.dataset.i];el.style.display=(sideF<0||s.b<0||Math.floor(s.b/2)===sideF)?"":"none";});
   $("storysub").textContent=sideF<0?"Click one to jump to that year and place, and to light up that family's route down to the kids.":"Showing "+GP[sideF].short+"'s side. Choose Show everyone at the top to see all the stories.";}
 function pickGP(i){stop();selStory=null;sideF=i;markGP();filterStories();
   if(i<0){journey=null;$("card").style.display="none";setHer("kids");draw();sidebar();return;}
@@ -506,6 +536,14 @@ new ResizeObserver(resize).observe($("globe"));
 new MutationObserver(()=>{draw();drawStrip();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 {const mq=matchMedia("(max-width:700px)"),place=()=>{(mq.matches?$("cardslot"):$("globe")).appendChild($("card"));};place();mq.addEventListener("change",place);
  if(COARSE){$("hint").textContent="Drag to turn · pinch to zoom · tap a dot or a line";document.querySelectorAll(".side .sub,.how span").forEach(el=>{el.textContent=el.textContent.replace("Point at one to spotlight it. Click to hide or show it.","Tap one to hide or show it.").replace(/\bClick\b/g,"Tap");});}}
+// famous events
+function openEvent(e){stop();selStory=null;hoverArc=null;const ids=e.who.map(w=>w[0]);journey={p:null,down:[],ds:new Set(ids),up:new Set(),ev:e};setYear(e.y,true);flyTo(e.lo,e.la);
+  showCard("<h3>"+e.t+"</h3><p>"+(e.y0===e.y1?e.y0:e.y0+"–"+e.y1)+" · "+ids.length+(ids.length===1?" ancestor":" ancestors")+"</p><p>"+e.x+'</p><ul class="evp">'+e.who.map(w=>{const p=P[w[0]];return '<li><button data-i="'+w[0]+'"><b>'+p.n+"</b> · "+yrsOf(p)+"<span>"+w[1]+" · "+(relGP(p)||rel(p)+" of the kids")+"</span></button></li>";}).join("")+"</ul><p>"+(COARSE?"Tap":"Click")+" a name to follow that person's line down to the kids.</p>");
+  $("card").querySelectorAll(".evp button").forEach(b=>b.onclick=()=>{const p=P[+b.dataset.i];stop();setJourney(p);journeyCard();if(p.jl)flyTo(p.lo,p.la);draw();sidebar();});
+  draw();sidebar();if(innerWidth<=900)$("globe").scrollIntoView({behavior:"smooth",block:"start"});}
+EVENTS.forEach((e,i)=>{const el=document.createElement("button");el.className="story";el.innerHTML='<span class="y">'+e.y0+'</span><span><strong>'+e.t+'</strong><em>'+e.who.length+(e.who.length===1?" ancestor":" ancestors")+'</em></span>';el.onclick=()=>openEvent(e);$("evs").appendChild(el);});
+$("hist").addEventListener("click",ev=>{const b=ev.target.closest("b.ev");if(b)openEvent(EVENTS[+b.dataset.e]);});
+$("hist").addEventListener("keydown",ev=>{const b=ev.target.closest("b.ev");if(b&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openEvent(EVENTS[+b.dataset.e]);}});
 // name search
 {const q=$("q"),qr=$("qr"),nz=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let res=[];
  const close=()=>{qr.style.display="none";};
