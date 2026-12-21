@@ -478,7 +478,7 @@ function sidebar(){
   const al=P.filter(p=>p.w!=="K"&&alive(p,year)&&shown(p));$("aliveh").textContent="Ancestors alive in "+year;
   const by={};al.forEach(p=>{let c=p.c||"Place not recorded";if(c==="British Colonial America"||c==="United States"||c==="New Netherland")c="America (colonies, then U.S.)";else if(c==="British North America")c="Canada";else if(c==="Two Sicilies"||c==="Kingdom of Sicily")c="Italy";else if(c==="Prussia"||c==="Baden"||c==="Holy Roman Empire"||c==="Germany")c="German states";by[c]=(by[c]||0)+1;});
   const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]),top=rows.slice(0,7),rest=rows.slice(7).reduce((a,r)=>a+r[1],0);if(rest)top.push(["Elsewhere",rest]);
-  $("alivesub").textContent=al.length?al.length+" known ancestors, counted by where they were born":"No ancestors on record for this year";
+  $("alivesub").textContent=al.length?al.length+" known ancestors, counted by where they were born.":"No ancestors on record for this year";
   const scd=al.filter(p=>p.sc!==null);if(scd.length)$("alivesub").textContent+=" "+scd.filter(p=>p.sc>0).length+" of them have at least one record attached.";
   const dcs=deepCounts(year);if(dcs)$("alivesub").textContent=(al.length?al.length+" ancestors shown as dots, counted below by birthplace. ":"")+"The tree names "+dcs.tot.toLocaleString()+" more from earlier generations, shown as shaded circles by country.";
   const mx=top.length?top[0][1]:1;$("alivebars").innerHTML=top.map(r=>'<div class="bar"><span>'+r[0]+'</span><i style="width:'+(r[1]/mx*100)+'%"></i><span>'+r[1]+'</span></div>').join("");
