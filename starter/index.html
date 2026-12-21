@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family atlas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Plan: one-screen atlas. Globe and time slider on the left, a scrolling reading column on the right. */
+:root{--bg:#f3f5f2;--panel:#ffffff;--ink:#1c2a2f;--muted:#5c6b70;--line:#d4dbd8;--ocean:#dbe6e9;--land:#fbfcfa;--accent:#0f6e78;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f171a;--panel:#162125;--ink:#e5eded;--muted:#93a4a7;--line:#2a3b40;--ocean:#0a1215;--land:#213238;--accent:#5cc2c9}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f171a;--panel:#162125;--ink:#e5eded;--muted:#93a4a7;--line:#2a3b40;--ocean:#0a1215;--land:#213238;--accent:#5cc2c9}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 410px;height:100%;gap:0}
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px 16px 12px 20px;gap:10px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.head h1{font-size:28px;line-height:1.15}
+.head p{margin:0;color:var(--muted);font-size:15px}
+.find{position:relative;flex:1 1 240px;max-width:340px;margin-left:auto}
+.find input{width:100%;height:40px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.find ul{position:absolute;z-index:6;left:0;right:0;top:44px;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.14);max-height:320px;overflow-y:auto;display:none}
+.find li button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 9px;border-radius:7px;font-size:15px;line-height:1.3}
+.find li button:hover,.find li button:focus-visible{background:var(--bg)}
+.find li span{display:block;color:var(--muted);font-size:13.5px}
+.find .none{padding:8px 10px;color:var(--muted);font-size:14.5px}
+.welcome{display:none;position:relative;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:10px 40px 10px 14px}
+.welcome strong{font-family:var(--display);font-size:17px}
+.welcome ol{margin:4px 0 0;padding-left:20px;display:grid;gap:2px;font-size:15px}
+.welcome .x{position:absolute;right:6px;top:4px;width:36px;height:36px;border:0;background:none;font-size:20px;color:var(--muted)}
+.how summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.how summary::-webkit-details-marker{display:none}
+.how summary h2{margin:0}
+.how summary::after{content:"Show";font-size:14px;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:2px 12px}
+.how details[open] summary::after{content:"Hide"}
+.how details[open] ul{margin-top:8px}
+.k1{color:#d1603d}.k2{color:#2f7fd1}.k3{color:#3f9d4f}
+.globe{position:relative;flex:1;min-height:260px;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.globe canvas:active{cursor:grabbing}
+.yearbox{position:absolute;left:16px;top:12px;pointer-events:none}
+.yearbox>b{display:block;font:600 54px/1 var(--display);font-variant-numeric:tabular-nums}
+.yearbox span{font-size:14px;color:var(--muted)}
+.yearbox .hist{display:block;margin-top:6px;max-width:290px;color:var(--ink);font-size:14px;line-height:1.35}
+.yearbox .hist b{display:block;font:500 14px/1.35 var(--body);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin-bottom:3px;width:fit-content}
+.yearbox .hist b.ev{pointer-events:auto;cursor:pointer;border-color:var(--accent);color:var(--accent);font-weight:600}
+.evs{display:grid;gap:6px}
+.evp{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:2px}
+.evp button{display:block;width:100%;border:0;background:none;text-align:left;padding:5px 6px;border-radius:6px;font-size:14.5px;line-height:1.35}
+.evp button:hover{background:var(--bg)}
+.evp i{font-style:normal;font-size:11.5px;border-radius:999px;padding:0 7px;white-space:nowrap}
+.evp i.ok{border:1px solid #3f9d4f;color:#2f7d3d}
+.evp i.dis{border:1px solid #c9772b;color:#a85f1c}
+@media (prefers-color-scheme:dark){.evp i.ok{color:#7fd08c}.evp i.dis{color:#e7a35f}}
+.evp span{display:block;color:var(--muted);font-size:13.5px}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:18px;line-height:1}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.4;padding:7px 10px;border-radius:7px;max-width:270px;display:none;z-index:3}
+.card{position:absolute;left:12px;bottom:12px;max-width:min(350px,calc(100% - 24px));max-height:72%;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;display:none}
+.card h3{font-size:19px;margin-bottom:2px}
+.face{display:block;float:left;margin:2px 10px 4px 0;border-radius:8px;background-color:var(--line);background-repeat:no-repeat}
+.tip .face{margin:0 8px 0 0;border-radius:6px}
+.card .steps,.card .x{clear:none}.card ol{clear:both}
+.card p{margin:2px 0;color:var(--muted)}
+.card a{color:var(--accent)}
+.card .x{position:absolute;right:6px;top:4px;border:0;background:none;font-size:18px;color:var(--muted)}
+.steps{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:2px;counter-reset:st}
+.steps button{display:grid;grid-template-columns:22px 40px minmax(0,1fr);gap:6px;width:100%;border:0;background:none;text-align:left;padding:4px 4px;border-radius:6px;font-size:14px;line-height:1.35;counter-increment:st}
+.steps button::before{content:counter(st);width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:11px;font-weight:600;display:grid;place-items:center}
+.steps button:hover{background:var(--bg)}
+.steps b{font-variant-numeric:tabular-nums}
+.steps span{color:var(--muted);display:block}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--bg);border-radius:8px;padding:6px 12px;font-size:14px}
+.hint{position:absolute;right:12px;bottom:10px;font-size:13.5px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 10px;pointer-events:none}
+</style>
+<div class="app">
+<main class="stage">
+  <header class="head">
+    <h1 id="h1">Family atlas</h1>
+    <p>Press Play, or drag the slider, to watch the family move across the globe, year by year.</p>
+    <div class="find"><input type="search" id="q" placeholder="Find a person by name" aria-label="Find a person by name" autocomplete="off"><ul id="qr"></ul></div>
+  </header>
+  <div class="welcome" id="welcome"><button class="x" id="wx" aria-label="Close this introduction">×</button><strong>New here? Three ways in</strong>
+    <ol><li><b>Press Play</b> to watch the family spread across the map, year by year.</li><li><b>Pick a grandparent</b> to see only the people behind them.</li><li><b>Search a name</b>, or tap any dot, to follow one person's line down to <span class="rootl">the kids</span>.</li></ol></div>
+  <div class="globe" id="globe">
+    <canvas id="cv" aria-label="Globe showing where ancestors were born in the selected year"></canvas>
+    <div class="yearbox"><b id="yr">2026</b><span id="mapyr">Map shows the borders of 2010</span><span class="hist" id="hist"></span></div>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+    <div class="tip" id="tip"></div>
+    <div class="card" id="card"></div>
+    <div class="hint" id="hint">Drag to turn · scroll to zoom · click a dot or a line</div>
+  </div>
+  <div id="cardslot"></div>
+<style>
+.time{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}
+.play{min-width:96px;height:46px;border-radius:23px;border:1px solid var(--line);background:var(--accent);color:var(--bg);font-size:16px;font-weight:600;grid-row:span 2;padding:0 16px}
+.strip{height:34px;width:100%;display:block}
+.time input[type=range]{width:100%;margin:0;accent-color:var(--accent)}
+.jumps{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.jumps button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.jumps button:hover{border-color:var(--accent)}
+.lmode{grid-column:2;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.lmode button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:14px}
+.lmode button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+</style>
+  <div class="time">
+    <button class="play" id="play" aria-label="Play through time">▶ Play</button>
+    <canvas class="strip" id="strip" aria-hidden="true"></canvas>
+    <input type="range" id="slider" min="1100" max="2026" step="1" value="2026" aria-label="Year">
+    <div class="jumps" id="jumps"></div>
+    <div class="lmode" id="lmode" role="group" aria-label="Which lines to draw"><span>Lines</span><button data-m="routes" class="on" title="Moves of the last 60 years, with people who made the same move drawn as one line">Routes</button><button data-m="all" title="One line for every person, kept for all time">Every line</button><button data-m="off" title="No lines, dots only">Off</button></div>
+  </div>
+</main>
+<style>
+.side{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:16px 20px 28px;display:flex;flex-direction:column;gap:22px;min-height:0}
+.side h2{font-size:21px;margin-bottom:6px}
+.side .sub{color:var(--muted);font-size:14.5px;margin:0 0 8px}
+.bars{display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:14.5px}
+.bar i{display:block;height:9px;border-radius:5px;background:var(--accent);min-width:2px}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.seg button{border:1px solid var(--line);border-radius:999px;background:none;padding:4px 12px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.lines{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lines button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:none;border-radius:8px;padding:6px 8px;font-size:14px;text-align:left;line-height:1.25}
+.lines button[aria-pressed=false]{opacity:.4}
+.lines b{width:11px;height:11px;border-radius:50%;flex:none}
+.stories{display:grid;gap:6px}
+.story{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:8px 10px;background:none;text-align:left;font-size:14.5px;line-height:1.4}
+.story .y{font:600 16.5px/1.3 var(--display);font-variant-numeric:tabular-nums}
+.story strong{display:block;font-weight:600;font-size:15px}
+.story em{font-style:normal;color:var(--muted);display:block}
+.story small{display:inline-block;margin-top:3px;font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:0 7px;color:var(--muted)}
+.story.later{opacity:.45}
+.story.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.note{font-size:14px;color:var(--muted);margin:0}
+.gps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gps button{border:1px solid var(--line);border-left-width:6px;border-radius:9px;background:none;padding:8px 10px;text-align:left;font-size:15px;line-height:1.3}
+.gps button strong{display:block;font-weight:600}
+.gps button span{color:var(--muted);font-size:13.5px}
+.gps button[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+.gps .all{grid-column:span 2;border-left-width:1px;text-align:center}
+.how ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14.5px}
+.how li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start}
+.how i{display:block;margin:4px auto 0}
+.how .dot{width:12px;height:12px;border-radius:50%;background:#d1603d}
+.how .dot.hollow{background:var(--panel);border:2px solid #d1603d}
+.how .ln{width:22px;height:0;border-top:3px solid #2f7fd1;margin-top:9px}
+.how .dia{width:10px;height:10px;border:2.5px solid #3f9d4f;transform:rotate(45deg);margin-top:5px}
+.how .circ{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);margin-top:2px}
+.how .num{width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--panel);font:600 11px/18px var(--body);text-align:center;font-style:normal}
+@media (max-width:900px){html,body{height:auto}.app{grid-template-columns:minmax(0,1fr);height:auto}.stage{padding:14px 16px}.globe{flex:none;height:62vw;min-height:300px}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}.head h1{font-size:23px}.yearbox>b{font-size:40px}.hint{display:none}}
+@media (max-width:700px){.lmode{grid-column:1}.lmode button{padding:8px 13px;font-size:15px}.find{flex-basis:100%;max-width:none;margin-left:0}.find input{height:44px}.stage{padding:12px 12px 10px;gap:8px}.head h1{font-size:21px}.head p{font-size:14px}.globe{height:min(94vw,62vh);min-height:290px}.yearbox{left:10px;top:8px}.yearbox>b{font-size:34px}.yearbox span{font-size:12.5px}.yearbox .hist{max-width:58vw;font-size:12.5px}.yearbox .hist b{font-size:12.5px}.zoom{right:8px;top:8px}.zoom button{width:42px;height:42px;font-size:21px}.hint{display:block;right:8px;bottom:8px;font-size:12px}.time{grid-template-columns:minmax(0,1fr);gap:6px}.play{grid-row:auto;width:100%;height:44px}.jumps{grid-column:1;gap:6px}.jumps button{padding:8px 13px;font-size:15px}.time input[type=range]{height:30px}#cardslot .card{position:relative;left:auto;bottom:auto;max-width:none;max-height:none;overflow:visible}.side{padding:16px 14px 28px}.bar{grid-template-columns:118px minmax(0,1fr) 44px}.gps button,.lines button,.seg button{min-height:44px}.story{padding:10px}}
+button,input[type=range]{touch-action:manipulation}
+</style>
+<aside class="side">
+  <section>
+    <h2>Find your side of the family</h2>
+    <p class="sub">Choose a grandparent to light up everyone who came before them.</p>
+    <div class="gps" id="gps"></div>
+  </section>
+  <section class="how"><details id="howd">
+    <summary><h2>How to read the globe</h2></summary>
+    <ul>
+      <li><i class="dot"></i><span>Each dot is one ancestor. It starts where that person was born and moves when a census, a child's birth or a death record shows they lived somewhere else.</span></li>
+      <li><i class="dot hollow"></i><span>A solid dot has at least one record attached on FamilySearch. A hollow dot has none, so it rests on other researchers' word.</span></li>
+      <li><i class="ln"></i><span>A solid line runs from a parent's birthplace to their child's birthplace and grows as the birth gets closer. When several people made the same move, they share one thicker line with a number on it; click it to list them. Lines fade away after about 60 years. A dotted trail shows one person's own moves.</span></li>
+      <li><i class="dia"></i><span>A diamond marks a story. The full list is further down.</span></li>
+      <li><i class="dot" style="border-radius:4px;background:var(--line)"></i><span>Where a relative has added a portrait on FamilySearch, it shows on that person's card.</span></li>
+      <li><i class="circ"></i><span>A shaded circle counts earlier ancestors, before about 1600, whom the tree lists by name and country only. Bigger circle, more people.</span></li>
+      <li><i class="num">1</i><span>Click any dot or line to see that person's route down to <span class="rootl">the kids</span>, one numbered stop per generation.</span></li>
+    </ul>
+  </details>
+  </section>
+  <section>
+    <h2>Famous events</h2>
+    <p class="sub">Click an event to light up the ancestors who were part of it.</p>
+    <div class="evs" id="evs"></div>
+  </section>
+  <section>
+    <h2 id="aliveh">Ancestors alive in 2026</h2>
+    <p class="sub" id="alivesub">Loading the family tree…</p>
+    <div class="bars" id="alivebars"></div>
+  </section>
+  <section>
+    <h2>Heritage</h2>
+    <div class="seg" id="seg"></div>
+    <div class="bars" id="herbars"></div>
+    <p class="note" style="margin-top:6px">Estimated from where each line's earliest known ancestor was born, and from surnames where the records stop. A DNA test will differ.</p>
+  </section>
+  <section>
+    <h2>Family lines</h2>
+    <p class="sub">One color for each grandparent's father's family and mother's family. Point at one to spotlight it. Click to hide or show it.</p>
+    <div class="lines" id="lines"></div>
+  </section>
+  <section>
+    <h2>Stories along the way</h2>
+    <p class="sub" id="storysub">Click one to jump to that year and place, and to light up that family's route down to <span class="rootl">the kids</span>.</p>
+    <div class="stories" id="stories"></div>
+  </section>
+  <p class="note" id="fnote"></p>
+  <p class="note" id="fcontact"></p>
+</aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="family.js"></script>
+<script>
+const COARSE=matchMedia("(pointer:coarse)").matches;
+const YMIN=FAMILY.startYear||1100,YSPAN=2026-YMIN;
+const ROOT=FAMILY.rootLabel||"the kids",ROOTCAP=ROOT[0].toUpperCase()+ROOT.slice(1),KIDS=FAMILY.kids;
+const MAPYEARS=[1100,1200,1300,1400,1500,1600,1650,1700,1783,1815,1880,1914,1945,1994,2010];
+const BR=FAMILY.branches,HER=FAMILY.heritage,HERN=FAMILY.heritageTabs,GP=FAMILY.grandparents;
+// y year, b branch, t title, x text, la/lo place, p place name, d doubtful
+const STORIES=FAMILY.stories.slice().sort((a,b)=>a.y-b.y);
+const sc=s=>s.b<0?css("--ink"):BR[s.b].c,sn=s=>s.b<0?"":" · "+BR[s.b].n+" family";
+
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d"),strip=$("strip"),sctx=strip.getContext("2d");
+let P=[],places=[],countries=[],year=2026,rot=[62,-38],zoom=1,W=0,H=0,dpr=1,land=null,landYear=null,hits=[],sel=null,selStory=null,playing=null,journey=null,hoverArc=null,lineMode="routes",hoverKey=null,arcHits=[],spot=-1,sideF=-1;
+const hidden=new Set(),mapCache={};let DEEP=null;
+const proj=d3.geoOrthographic().clipAngle(90).precision(.4),path=d3.geoPath(proj,ctx),grat=d3.geoGraticule10();
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function ord(n){const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+function rel(p){ if(p.w==="K")return ROOTCAP; const g=p.d+1; if(g===1)return "Parent"; if(g===2)return "Grandparent"; if(g===3)return "Great-grandparent"; return ord(g-2)+" great-grandparent"; }
+function face(p,sz){ if(!p.ph)return ""; const k=p.ph[1],c=k%20,r=Math.floor(k/20); return '<span class="face" style="width:'+sz+'px;height:'+sz+'px;background-image:url(p'+p.ph[0]+'.jpg);background-size:'+(20*sz)+'px auto;background-position:-'+(c*sz)+'px -'+(r*sz)+'px"></span>'; }
+function yrsOf(p){return p.dy==="L"||!p.dy?"born "+p.by:p.by+"–"+p.dy;}
+function gpOf(p){if(p.w==="K"||p.d<1)return null;let c=p;while(c&&c.d>1)c=P[c.ch];return c?GP.find(g=>c.n===g.f&&c.by===g.by)||null:null;}
+function relGP(p){const g=gpOf(p);if(!g||p.d<2)return "";const n=p.d-1;return g.short+"'s "+(n===1?"parent":n===2?"grandparent":n===3?"great-grandparent":ord(n-2)+" great-grandparent");}
+// where a person is in a given year: they stay put, then move in the last few years before the next dated place
+function pos(p,y){ const a=p.path; if(!a)return p.jl; let k=0; while(k<a.length-1&&a[k+1][0]<=y)k++; const c=a[k],n=a[k+1]; if(!n||y<=c[0])return [c[1],c[2]]; const w=Math.max(1,Math.min(4,n[0]-c[0])),t=(y-(n[0]-w))/w; if(t<=0)return [c[1],c[2]]; return d3.geoInterpolate([c[1],c[2]],[n[1],n[2]])(Math.min(1,t)); }
+function trail(p,y){ const a=p.path,pts=[]; for(const q of a){ if(q[0]<=y)pts.push([q[1],q[2]]); } pts.push(pos(p,y)); return pts; }
+const EVENTS=FAMILY.events||[];
+const HIST=FAMILY.history||[[1215,1215,"Magna Carta is sealed in England"],[1337,1453,"Hundred Years' War between England and France"],[1347,1351,"The Black Death sweeps Europe"],[1455,1487,"Wars of the Roses in England"],[1492,1492,"Columbus reaches the Americas"],[1517,1525,"The Protestant Reformation begins"],[1568,1648,"The Dutch fight for independence from Spain"],[1607,1607,"Jamestown is founded"],[1618,1648,"Thirty Years' War in the German lands"],[1620,1620,"The Mayflower lands at Plymouth"],[1630,1640,"The Puritan Great Migration to New England"],[1642,1651,"English Civil War"],[1664,1664,"New Netherland becomes New York"],[1675,1676,"King Philip's War in New England"],[1685,1700,"Huguenots flee France"],[1692,1692,"Salem witch trials"],[1707,1707,"England and Scotland unite"],[1754,1763,"French and Indian War"],[1775,1783,"American Revolution"],[1783,1785,"Loyalists resettle in New Brunswick"],[1787,1800,"The Ohio country opens to settlers"],[1803,1803,"Louisiana Purchase"],[1812,1815,"War of 1812"],[1825,1825,"The Erie Canal opens"],[1843,1860,"Oregon Trail years"],[1845,1852,"Great Famine in Ireland"],[1848,1855,"California Gold Rush"],[1850,1855,"Oregon donation land claims"],[1854,1859,"Bleeding Kansas"],[1859,1859,"Oregon becomes a state"],[1861,1865,"American Civil War"],[1861,1871,"Italy is unified"],[1862,1890,"Homestead Act draws settlers west"],[1869,1869,"The transcontinental railroad is finished"],[1880,1920,"Great wave of Italian emigration"],[1889,1895,"Oklahoma land runs"],[1890,1890,"Idaho becomes a state"],[1914,1918,"First World War"],[1929,1939,"Great Depression"],[1939,1945,"Second World War"]];
+function histAt(y){ const pt=[],rg=[]; for(const h of HIST){ if(h[0]===h[1]){ if(Math.abs(y-h[0])<=2)pt.push(h); } else if(y>=h[0]&&y<=h[1])rg.push(h); } rg.sort((a,b)=>(a[1]-a[0])-(b[1]-b[0])); return pt.concat(rg).slice(0,3); }
+function endOf(p){return p.dy==="L"?2026:(p.dy||p.by+70);}
+function alive(p,y){return p.by&&p.by<=y&&endOf(p)>=y;}
+function shown(p){return p.br<0||!hidden.has(p.br);}
+function color(p){return p.br>=0?BR[p.br].c:(p.w==="M"?BR[0].c:p.w==="L"?BR[4].c:css("--ink"));}
+
+function parse(d){
+  places=d.places;countries=d.countries;
+  P=d.rows.map((r,i)=>{const f=r.split("|");return {i,n:f[0],by:+f[1]||0,dy:f[2]==="L"?"L":(+f[2]||0),la:f[3]===""?null:+f[3],lo:f[4]===""?null:+f[4],pl:places[+f[5]]||"",w:f[6],d:+f[7],ch:+f[8],c:countries[+f[9]]||"",br:+f[10],id:f[11]||"",ap:f[12]==="a",est:f[12]==="e",sc:(f[13]===undefined||f[13]==="")?null:+f[13],pr:f[14]||"",dpl:f[15]||"",ph:f[16]?f[16].split(".").map(Number):null};});P.forEach(p=>{if(p.dy==="L")p.sc=null;});DEEP=d.deep||null;
+  EVENTS.forEach(e=>{e.who=e.who.map(w=>[typeof w[0]==="string"?P.findIndex(p=>p.id===w[0]):w[0],w[1],w[2]||""]).filter(w=>w[0]>=0&&P[w[0]]);});
+  const kids={i:P.length,n:KIDS.label,by:KIDS.born,dy:"L",la:KIDS.la,lo:KIDS.lo,pl:KIDS.place,w:"K",d:-1,ch:-1,c:KIDS.country||"",br:-1,id:""};
+  P.forEach(p=>{if(p.d===0)p.ch=kids.i;});P.push(kids);
+  // drop birthplaces the tree has clearly mis-mapped: western North America before 1790, or the Americas before 1600
+  P.forEach(p=>{if(p.lo!==null&&((p.by<1790&&p.lo<-100)||(p.by<1600&&p.lo<-30))){p.la=null;p.lo=null;}});
+  P.forEach(p=>{if(p.ch>=0&&P[p.ch])(P[p.ch].par=P[p.ch].par||[]).push(p);});
+  P.forEach(p=>{ if(p.la!==null){const a=((p.i*9301+49297)%233280)/233280*6.283,r=(p.ap?1.5:.3)*((p.i*7919)%100)/100;p.jl=[p.lo+Math.cos(a)*r,p.la+Math.sin(a)*r];
+    if(p.pr){const dx=p.jl[0]-p.lo,dy=p.jl[1]-p.la;p.path=p.pr.split(";").map(t=>{const v=t.split(",");return [+v[0],+v[2]+dx,+v[1]+dy];});if(p.path.length<2)p.path=null;}} });
+}
+function resize(){const r=$("globe").getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,COARSE?2:3);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;const s=strip.getBoundingClientRect();strip.width=s.width*dpr;strip.height=s.height*dpr;draw();drawStrip();}
+// fix polygons whose ring direction would make them fill the whole globe, and work out where to put each country's name
+function prep(fc){ const best={}; for(const f of fc.features){ const g=f.geometry; if(!g)continue; const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[]; let top=null,ta=0;
+    for(const pc of polys){ let a=d3.geoArea({type:"Polygon",coordinates:pc}); if(a>6.2832){pc.forEach(r=>r.reverse());a=12.5664-a;} if(a>ta){ta=a;top=pc;} }
+    const n=f.properties&&f.properties.NAME; if(n&&top&&(!best[n]||best[n].a<ta))best[n]={n,a:ta,c:d3.geoCentroid({type:"Polygon",coordinates:top})}; }
+  fc.labels=Object.values(best).sort((x,y)=>y.a-x.a); return fc; }
+function pickMap(y){let m=MAPYEARS[0];for(const k of MAPYEARS)if(k<=y)m=k;return m;}
+function loadMap(y){const m=pickMap(y);if(m===landYear)return;landYear=m;$("mapyr").textContent="Map shows the borders of "+m;
+  if(mapCache[m]){land=mapCache[m];draw();return;}
+  fetch("w"+m+".json").then(r=>r.json()).then(t=>{const f=prep(topojson.feature(t,Object.values(t.objects)[0]));mapCache[m]=f;if(landYear===m){land=f;draw();}}).catch(()=>{});}
+
+function draw(){
+  if(!W)return;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const R=Math.min(W,H)/2*.94*zoom;proj.translate([W/2,H/2]).scale(R).rotate(rot);
+  const ink=css("--ink"),line=css("--line"),panel=css("--panel");
+  ctx.beginPath();path({type:"Sphere"});ctx.fillStyle=css("--ocean");ctx.fill();
+  ctx.beginPath();path(grat);ctx.strokeStyle=line;ctx.globalAlpha=.5;ctx.lineWidth=.5;ctx.stroke();ctx.globalAlpha=1;
+  if(land){ctx.beginPath();path(land);ctx.fillStyle=css("--land");ctx.fill();ctx.strokeStyle=css("--muted");ctx.globalAlpha=.55;ctx.lineWidth=.6;ctx.stroke();ctx.globalAlpha=1;}
+  ctx.beginPath();path({type:"Sphere"});ctx.strokeStyle=line;ctx.lineWidth=1;ctx.stroke();
+  const center=[-rot[0],-rot[1]];
+  // country names for the map in use, biggest first, skipping any that would overlap
+  if(land&&land.labels){ ctx.font="600 10.5px "+css("--body");ctx.textBaseline="middle";if("letterSpacing" in ctx)ctx.letterSpacing="0.8px";ctx.fillStyle=css("--muted");ctx.globalAlpha=journey?.35:.8;const boxes=[],minA=.006/(zoom*zoom);let shown_=0;
+    for(const L of land.labels){ if(L.a<minA||shown_>=45)break; if(d3.geoDistance(center,L.c)>1.3)continue; const xy=proj(L.c),tx=L.n.toUpperCase(),w=ctx.measureText(tx).width,b=[xy[0]-w/2-3,xy[1]-8,w+6,16];
+      if(boxes.some(o=>b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1]))continue; boxes.push(b);ctx.fillText(tx,xy[0]-w/2,xy[1]);shown_++; }
+    if("letterSpacing" in ctx)ctx.letterSpacing="0px";ctx.globalAlpha=1; }
+  // journeys: a line grows from a parent's birthplace to the child's over the 25 years before the child is born
+  ctx.lineCap="round";arcHits=[];const sample=!playing&&!dragFrom,later=[],bund=new Map();
+  const strokeArc=(a,b,col,al,w,dash)=>{ctx.beginPath();path({type:"LineString",coordinates:[a,b]});ctx.setLineDash(dash||[]);ctx.strokeStyle=col;ctx.globalAlpha=al;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([]);};
+  const arrow=(a,b,col,size)=>{if(d3.geoDistance(center,b)>1.5)return;const p1=proj(d3.geoInterpolate(a,b)(.92)),p2=proj(b),ang=Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);ctx.save();ctx.translate(p2[0],p2[1]);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(-3-size,-size*.6);ctx.lineTo(-3-size,size*.6);ctx.closePath();ctx.globalAlpha=1;ctx.fillStyle=col;ctx.fill();ctx.restore();};
+  for(const p of P){ if(p.ch<0||!p.jl)continue; const c=P[p.ch]; if(!c||!c.jl||!c.by)continue;
+    if(Math.abs(p.lo-c.lo)+Math.abs(p.la-c.la)<.4)continue;
+    const inDown=!!journey&&journey.ds.has(p.i),inUp=!!journey&&!inDown&&journey.up.has(p.i);
+    if(!inDown&&!shown(p))continue;
+    let t=(year-(c.by-25))/25; if(t<=0&&!inDown)continue; t=Math.max(0,Math.min(1,t));
+    const full=t>=1,age=year-c.by,col=color(p),it=d3.geoInterpolate(p.jl,c.jl),end=full?c.jl:it(Math.max(t,.03));
+    const special=inDown||inUp||hoverArc===p;
+    if(!special){
+      if(lineMode==="off")continue;
+      if(lineMode==="routes"){ if(journey||(full&&age>60))continue; if(spot>=0&&p.br!==spot)continue; if(p.kd===undefined)p.kd=d3.geoDistance(p.jl,c.jl)*6371; if(p.kd<120)continue;
+        const g=Math.max(2.5,14/Math.sqrt(zoom)),ka=Math.floor(p.jl[0]/g)+","+Math.floor(p.jl[1]/g),kb=Math.floor(c.jl[0]/g)+","+Math.floor(c.jl[1]/g); if(ka===kb)continue; const key=ka+">"+kb;
+        let B=bund.get(key); if(!B){B={key,n:0,a:[0,0],b:[0,0],t:0,age:1e9,m:[],br:{}};bund.set(key,B);}
+        B.n++;B.a[0]+=p.jl[0];B.a[1]+=p.jl[1];B.b[0]+=c.jl[0];B.b[1]+=c.jl[1];B.t=Math.max(B.t,t);B.age=Math.min(B.age,full?age:0);B.m.push([p,c]);B.br[p.br]=(B.br[p.br]||0)+1; continue; }
+      else if(!sample&&full&&age>45&&p.d>9)continue; }
+    if(special)later.push([p,c,full,t,end,inDown,inUp]);
+    else{ let al=full?(age<=45?.85-.5*age/45:.09):.9,w=full?(age<=45?1.6:.7):1.8;
+      if(journey)al*=.2; if(spot>=0&&p.br!==spot)al*=.15; if(hoverArc)al*=.22;
+      strokeArc(p.jl,end,col,al,w);
+      if(!journey&&!hoverArc&&(spot<0||p.br===spot)){ if(!full){ if(d3.geoDistance(center,end)<1.5){const xy=proj(end);ctx.beginPath();ctx.arc(xy[0],xy[1],2.6,0,6.3);ctx.fillStyle=col;ctx.globalAlpha=1;ctx.fill();} } else if(age<=20)arrow(p.jl,c.jl,col,6); } }
+    if(sample&&t>0){const pts=[];for(let k=0;k<=10;k++){const g=it(k/10*t);if(d3.geoDistance(center,g)<1.5)pts.push(proj(g));}if(pts.length>1)arcHits.push([p,c,pts]);}
+  }
+  if(bund.size){ const bs=[...bund.values()].sort((x,y)=>y.n-x.n); if(hoverKey&&!bund.has(hoverKey))hoverKey=null; ctx.font="700 10px "+css("--body");ctx.textBaseline="middle";
+    for(const B of bs){ const a=[B.a[0]/B.n,B.a[1]/B.n],b=[B.b[0]/B.n,B.b[1]/B.n],it=d3.geoInterpolate(a,b),full=B.t>=1,end=full?b:it(Math.max(B.t,.03));
+      let top=-2,tn=0;for(const k in B.br)if(B.br[k]>tn){tn=B.br[k];top=+k;} const rep_=B.m.find(m=>m[0].br===top)||B.m[0],col=color(rep_[0]);
+      const hov=hoverKey===B.key,w=Math.min(9,1.3+1.15*Math.log2(B.n)); let al=full?.9-.6*B.age/60:.95; if(hoverKey&&!hov)al*=.2;
+      strokeArc(a,end,panel,Math.min(1,al+.1),w+(hov?5:2.2)); if(hov)strokeArc(a,end,ink,1,w+2.4); strokeArc(a,end,col,al,w);
+      if(full||B.t>.25)arrow(a,b,col,Math.min(11,5+w*.7));
+      if(B.n>1&&(!hoverKey||hov)){const mid=it(Math.min(B.t,1)*.5);if(d3.geoDistance(center,mid)<1.45){const xy=proj(mid),tx=String(B.n),tw=ctx.measureText(tx).width,r=Math.max(8,tw/2+4.5);ctx.globalAlpha=1;ctx.beginPath();ctx.arc(xy[0],xy[1],r,0,6.3);ctx.fillStyle=panel;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.stroke();ctx.fillStyle=ink;ctx.fillText(tx,xy[0]-tw/2,xy[1]+.5);}}
+      if(sample){const pts=[];for(let k=0;k<=10;k++){const gq=it(k/10*Math.min(1,B.t));if(d3.geoDistance(center,gq)<1.5)pts.push(proj(gq));}if(pts.length>1)arcHits.push([rep_[0],rep_[1],pts,B]);} }
+    ctx.globalAlpha=1; }
+  for(const [p,c,full,t,end,inDown,inUp] of later){ const col=color(p);
+    if(inDown){ if(!full)strokeArc(p.jl,c.jl,col,.5,1.6,[4,5]); if(t>0)strokeArc(p.jl,end,col,1,3.4); arrow(p.jl,c.jl,col,9); }
+    else if(inUp){ strokeArc(p.jl,end,col,.6,1.5); if(full)arrow(p.jl,c.jl,col,5); }
+    if(hoverArc===p){ strokeArc(p.jl,end,panel,1,9); strokeArc(p.jl,end,ink,1,6); strokeArc(p.jl,end,col,1,3.6); arrow(p.jl,c.jl,col,10); } }
+  ctx.globalAlpha=1;
+  // people alive this year, at their birthplace; everyone on a traced journey stays visible
+  hits=[];
+  for(const p of P){ if(!p.path||!shown(p))continue; const inJ=!!journey&&journey.ds.has(p.i); if(!inJ&&!alive(p,year))continue; if(!inJ&&!sample&&p.d>8)continue; if(journey&&!inJ&&!journey.up.has(p.i))continue;
+    const pts=trail(p,Math.min(year,endOf(p))); if(pts.length<2)continue; ctx.beginPath();path({type:"LineString",coordinates:pts});ctx.strokeStyle=color(p);ctx.globalAlpha=inJ?.95:(spot>=0&&p.br!==spot?.08:(lineMode==="routes"?.22:.5));ctx.lineWidth=inJ?2.4:(lineMode==="routes"?.9:1.1);ctx.setLineDash(inJ?[]:[1,3]);ctx.stroke();ctx.setLineDash([]); }
+  ctx.globalAlpha=1;
+  for(const p of P){ if(!p.jl)continue; const inJ=!!journey&&journey.ds.has(p.i); if(!inJ&&(!alive(p,year)||!shown(p)))continue; const at=inJ&&!alive(p,year)?(year<p.by?p.jl:pos(p,endOf(p))):pos(p,year); if(d3.geoDistance(center,at)>1.5)continue;
+    const xy=proj(at); let r=p.w==="K"?7:p.d<=2?5.5:p.d<=5?4:3; if(inJ)r=Math.max(r,5);
+    let al=.92; if(journey&&!inJ&&!journey.up.has(p.i))al=.2; if(spot>=0&&p.br>=0&&p.br!==spot)al=.15;
+    ctx.beginPath();ctx.arc(xy[0],xy[1],r,0,6.3);ctx.globalAlpha=al;
+    if(p.sc===0){ctx.fillStyle=panel;ctx.fill();ctx.strokeStyle=color(p);ctx.lineWidth=1.6;ctx.stroke();}
+    else{ctx.fillStyle=color(p);ctx.fill();ctx.strokeStyle=panel;ctx.lineWidth=1;ctx.stroke();}
+    ctx.globalAlpha=1;
+    if(inJ){ctx.beginPath();ctx.arc(xy[0],xy[1],r+3,0,6.3);ctx.strokeStyle=ink;ctx.lineWidth=journey.p===p?2.4:1.2;ctx.stroke();}
+    hits.push([xy[0],xy[1],r,p]); }
+  const dc=deepCounts(year);
+  if(dc){ const acc=css("--accent");ctx.font="600 12px "+css("--body");ctx.textBaseline="middle";
+    const placed=[];DEEP.groups.map((g,i)=>[g,dc.g[i]]).filter(e=>e[1]&&e[0][1]!==null).sort((a,b)=>b[1]-a[1]).forEach(([g,c])=>{ const ll=[g[1],g[2]]; if(d3.geoDistance(center,ll)>1.5)return; const xy=proj(ll),r=Math.max(4,Math.min(60,3+Math.sqrt(c)*.38*Math.sqrt(zoom)));
+      ctx.beginPath();ctx.arc(xy[0],xy[1],r,0,6.3);ctx.fillStyle=acc;ctx.globalAlpha=journey?.07:.18;ctx.fill();ctx.globalAlpha=journey?.25:.7;ctx.strokeStyle=acc;ctx.lineWidth=1.2;ctx.stroke();ctx.globalAlpha=1;
+      if(journey||(c<40&&zoom<=1.8))return; const tx=g[0]+" "+c.toLocaleString(),w=ctx.measureText(tx).width,box=[xy[0]-w/2-4,xy[1]-9,w+8,18];
+      if(placed.some(b=>box[0]<b[0]+b[2]&&box[0]+box[2]>b[0]&&box[1]<b[1]+b[3]&&box[1]+box[3]>b[1]))return; placed.push(box);
+      ctx.fillStyle=panel;ctx.globalAlpha=.88;ctx.fillRect(box[0],box[1],box[2],box[3]);ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(tx,xy[0]-w/2,xy[1]); }); }
+  // story markers near this year
+  ctx.font="600 12.5px "+css("--body");ctx.textBaseline="middle";
+  for(const s of STORIES){ const near=s===selStory||(!journey&&s.y<=year&&year-s.y<=40); if(!near||hidden.has(s.b)||(sideF>=0&&s.b>=0&&Math.floor(s.b/2)!==sideF&&s!==selStory))continue; const ll=[s.lo,s.la]; if(d3.geoDistance(center,ll)>1.5)continue; const xy=proj(ll);
+    ctx.save();ctx.translate(xy[0],xy[1]);ctx.rotate(Math.PI/4);ctx.fillStyle=panel;ctx.strokeStyle=sc(s);ctx.lineWidth=2.5;ctx.beginPath();ctx.rect(-5,-5,10,10);ctx.fill();ctx.stroke();ctx.restore();
+    if(s===selStory||zoom>1.6||year-s.y<=12){const tx=xy[0]+11,ty=xy[1]-(s===selStory?20:0);const w=ctx.measureText(s.t).width;ctx.fillStyle=panel;ctx.globalAlpha=.88;ctx.fillRect(tx-3,ty-9,w+6,18);ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(s.t,tx,ty);}
+    hits.push([xy[0],xy[1],8,s]); }
+  // names for the closest family
+  ctx.font="500 12px "+css("--body");
+  const kidStory=STORIES.some(s=>s.y<=year&&year-s.y<=12&&Math.abs(s.la-KIDS.la)<1&&Math.abs(s.lo-KIDS.lo)<1);
+  for(const h of hits){const p=h[3];if(p.t||journey||!(p.w==="K"||(zoom>2.2&&p.d<=1))||(p.w==="K"&&kidStory&&zoom<=1.6))continue;ctx.fillStyle=ink;ctx.fillText(p.n,h[0]+h[2]+4,h[1]);}
+  if(journey&&journey.ev){ctx.font="600 12px "+css("--body");ctx.textBaseline="middle";const bx=[];for(const h of hits){const p=h[3];if(p.t||!journey.ds.has(p.i))continue;const w=ctx.measureText(p.n).width,b=[h[0]+h[2]+5,h[1]-9,w+6,18];let k=0;while(k<14&&bx.some(o=>b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])){b[1]+=19;k++;}bx.push(b);ctx.fillStyle=panel;ctx.globalAlpha=.9;ctx.fillRect(b[0],b[1],b[2],b[3]);ctx.globalAlpha=1;ctx.fillStyle=ink;ctx.fillText(p.n,b[0]+3,b[1]+9);}}
+  if(journey){ctx.font="600 11px "+css("--body");ctx.textBaseline="middle";let lastP=null;journey.down.forEach((p,k)=>{ if(!p.jl)return; if(lastP&&Math.abs(lastP[0]-p.jl[0])+Math.abs(lastP[1]-p.jl[1])<.8)return; lastP=p.jl; if(d3.geoDistance(center,p.jl)>1.5)return;
+    const xy=proj(p.jl),tx=String(k+1),w=ctx.measureText(tx).width;ctx.fillStyle=ink;ctx.beginPath();ctx.arc(xy[0]+12,xy[1]-11,8.5,0,6.3);ctx.fill();ctx.fillStyle=panel;ctx.fillText(tx,xy[0]+12-w/2,xy[1]-10.5); });}
+}
+function deepBin(y){ if(!DEEP||y<DEEP.y0)return null; const k=Math.floor((y-DEEP.y0)/DEEP.step); return k<DEEP.b[0].length?k:null; }
+function deepCounts(y){ const k=deepBin(y); if(k===null)return null; const g=new Array(DEEP.groups.length).fill(0); let tot=0; for(let b=0;b<8;b++){ if(hidden.has(b)||(sideF>=0&&Math.floor(b/2)!==sideF))continue; const row=DEEP.b[b][k]; for(let i=0;i<row.length;i++){g[i]+=row[i];tot+=row[i];} } return tot?{g,tot}:null; }
+function drawStrip(){
+  const w=strip.width,h=strip.height;sctx.clearRect(0,0,w,h);if(!P.length)return;
+  const pad=8*dpr,n=Math.floor((w-2*pad)/(3*dpr)),bins=[];let mx=1;
+  for(let k=0;k<n;k++){const y=YMIN+(YSPAN*k/(n-1));const cnt=[0,0];for(const p of P)if(p.w!=="K"&&alive(p,y))cnt[p.w==="L"?1:0]++;
+    const bk=deepBin(y);if(bk!==null)for(let b=0;b<8;b++){let t=0;for(const v of DEEP.b[b][bk])t+=v;cnt[b<4?0:1]+=t;}
+    bins.push(cnt);mx=Math.max(mx,cnt[0]+cnt[1]);}
+  for(let k=0;k<n;k++){const x=pad+k*(w-2*pad)/n,tot=bins[k][0]+bins[k][1];if(!tot)continue;const ht=Math.sqrt(tot/mx)*(h-2),a=ht*bins[k][0]/tot,b=ht-a;sctx.fillStyle=BR[0].c;sctx.globalAlpha=.75;sctx.fillRect(x,h-a,2*dpr,a);sctx.fillStyle=BR[4].c;sctx.fillRect(x,h-a-b,2*dpr,b);}
+  sctx.globalAlpha=1;const x=pad+(year-YMIN)/YSPAN*(w-2*pad);sctx.fillStyle=css("--ink");sctx.fillRect(x-dpr,0,2*dpr,h);
+}
+function sidebar(){
+  const al=P.filter(p=>p.w!=="K"&&alive(p,year)&&shown(p));$("aliveh").textContent="Ancestors alive in "+year;
+  const by={};al.forEach(p=>{let c=p.c||"Place not recorded";if(c==="British Colonial America"||c==="United States"||c==="New Netherland")c="America (colonies, then U.S.)";else if(c==="British North America")c="Canada";else if(c==="Two Sicilies"||c==="Kingdom of Sicily")c="Italy";else if(c==="Prussia"||c==="Baden"||c==="Holy Roman Empire"||c==="Germany")c="German states";by[c]=(by[c]||0)+1;});
+  const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]),top=rows.slice(0,7),rest=rows.slice(7).reduce((a,r)=>a+r[1],0);if(rest)top.push(["Elsewhere",rest]);
+  $("alivesub").textContent=al.length?al.length+" known ancestors, counted by where they were born.":"No ancestors on record for this year";
+  const scd=al.filter(p=>p.sc!==null);if(scd.length)$("alivesub").textContent+=" "+scd.filter(p=>p.sc>0).length+" of them have at least one record attached.";
+  const dcs=deepCounts(year);if(dcs)$("alivesub").textContent=(al.length?al.length+" ancestors shown as dots, counted below by birthplace. ":"")+"The tree names "+dcs.tot.toLocaleString()+" more from earlier generations, shown as shaded circles by country.";
+  const mx=top.length?top[0][1]:1;$("alivebars").innerHTML=top.map(r=>'<div class="bar"><span>'+r[0]+'</span><i style="width:'+(r[1]/mx*100)+'%"></i><span>'+r[1]+'</span></div>').join("");
+  document.querySelectorAll("#stories .story").forEach(el=>{const s=STORIES[+el.dataset.i];el.classList.toggle("later",s.y>year);el.classList.toggle("on",s===selStory);});
+}
+function setYear(y,keep){year=Math.max(YMIN,Math.min(2026,Math.round(y)));$("yr").textContent=year;$("slider").value=year;$("hist").innerHTML=histAt(year).map(h=>{const e=EVENTS.findIndex(v=>v.h===h[2]);return (e>=0?'<b class="ev" role="button" tabindex="0" data-e="'+e+'">':"<b>")+(h[0]===h[1]?h[0]:h[0]+"–"+h[1])+" · "+h[2]+(e>=0?" · "+EVENTS[e].who.length+" in the family ›":"")+"</b>";}).join("");if(!keep)selStory=null;loadMap(year);draw();drawStrip();sidebar();}
+function flyTo(lo,la){const from=rot.slice(),to=[-lo,-la],t0=performance.now(),dur=matchMedia("(prefers-reduced-motion:reduce)").matches?1:900;const it=d3.interpolate(from,to);
+  (function step(t){const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;rot=it(e);draw();if(k<1)requestAnimationFrame(step);})(t0);}
+function showCard(html){const c=$("card");c.innerHTML='<button class="x" aria-label="Close">×</button>'+html;c.style.display="block";c.querySelector(".x").onclick=()=>{c.style.display="none";sel=null;selStory=null;journey=null;if(sideF>=0){sideF=-1;markGP();filterStories();}draw();sidebar();};c.scrollTop=0;}
+function setJourney(p){ if(!p){journey=null;return;} const down=[];let c=p;while(c){down.push(c);c=c.ch>=0?P[c.ch]:null;}
+  const up=new Set();(function rec(x){(x.par||[]).forEach(q=>{if(!up.has(q.i)){up.add(q.i);rec(q);}});})(p);
+  journey={p,down,ds:new Set(down.map(x=>x.i)),up}; }
+function journeyCard(){ const p=journey.p,d=journey.down; let km=0; for(let k=0;k<d.length-1;k++)if(d[k].jl&&d[k+1].jl)km+=d3.geoDistance([d[k].lo,d[k].la],[d[k+1].lo,d[k+1].la])*6371;
+  let then="";if(land&&p.jl){const f=land.features.find(f=>f.properties&&f.properties.NAME&&d3.geoContains(f,[p.lo,p.la]));if(f)then="<p>On the "+landYear+" map this is "+f.properties.NAME+".</p>";}
+  const yrs=yrsOf(p),rg=relGP(p);
+  showCard(face(p,84)+"<h3>"+p.n+"</h3><p>"+yrs+(p.pl?" · born in "+p.pl:"")+(p.ap&&p.pl?" (town not looked up, so the dot sits mid-country)":"")+(p.est?" (the recorded place is too vague or does not fit the date, so the dot sits with the nearest family)":"")+(p.dpl?"<br>Died in "+p.dpl:"")+"</p><p>"+rel(p)+(p.w==="K"?"":" of "+ROOT+"")+(rg?"<br>"+rg:"")+(p.br>=0?"<br>"+BR[p.br].n+" family":"")+"</p>"+then+(p.sc===null||p.w==="K"?"":"<p>"+(p.sc?p.sc+(p.sc===1?" record":" records")+" attached on FamilySearch.":"<b>No records attached</b> on FamilySearch, so this person rests on other researchers' word.")+"</p>")
+   +(d.length>1?'<ol class="steps">'+d.map(x=>'<li><button data-i="'+x.i+'"><b>'+x.by+'</b><span style="color:inherit">'+(x.pl||"Place not recorded")+'<span>'+x.n+'</span></span></button></li>').join("")+"</ol><p>"+(d.length-1)+" generations down to "+ROOT+", about "+(Math.round(km/100)*100).toLocaleString()+" km between birthplaces. The faint lines behind are this person's own ancestors.</p>":"")
+   +'<p><button class="btn" id="jplay">Play this journey</button>'+(p.id?' &nbsp;<a href="https://www.familysearch.org/tree/person/details/'+p.id+'" target="_blank" rel="noopener">Open on FamilySearch</a>':"")+"</p>");
+  $("card").querySelectorAll(".steps button").forEach(b=>b.onclick=()=>{const x=P[+b.dataset.i];stop();setYear(x.by,true);if(x.jl)flyTo(x.lo,x.la);});
+  const jp=$("jplay");if(jp)jp.onclick=()=>{stop();$("play").click();}; }
+function followJ(){ const d=journey.down;let pos=null;for(let k=0;k<d.length;k++){const a=d[k],b=d[k+1];if(!a.jl)continue;pos=a.jl;if(!b||!b.jl)continue;const t=(year-(b.by-25))/25;if(t<=0)break;if(t<1){pos=d3.geoInterpolate(a.jl,b.jl)(t);break;}}
+  if(pos){const dl=((-pos[0]-rot[0])%360+540)%360-180;rot=[rot[0]+dl*.08,rot[1]+(-pos[1]-rot[1])*.08];} }
+function segD(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((x-a[0])*dx+(y-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);}
+function arcAt(x,y){let best=null,bd=6;for(const a of arcHits){const pts=a[2];for(let k=0;k<pts.length-1;k++){const d=segD(x,y,pts[k],pts[k+1]);if(d<bd){bd=d;best=a;}}}return best;}
+function openStory(s){stop();selStory=s;const p=s.w?P.find(q=>q.n.includes(s.w)&&(!s.wy||q.by===s.wy)):null;setJourney(p||null);setYear(s.y,true);flyTo(s.lo,s.la);storyCard(s);sidebar();}
+function personCard(p){
+  let then="";if(land&&p.jl){const f=land.features.find(f=>f.properties&&f.properties.NAME&&d3.geoContains(f,[p.lo,p.la]));if(f)then="<p>On the "+landYear+" map this is "+f.properties.NAME+".</p>";}
+  const yrs=p.by+"–"+(p.dy==="L"?"living":(p.dy||""));
+  showCard("<h3>"+p.n+"</h3><p>"+yrs+(p.pl?" · born in "+p.pl:"")+"</p><p>"+rel(p)+(p.w==="K"?"":" of "+ROOT+"")+(p.br>=0?" · "+BR[p.br].n+" line":"")+"</p>"+then+(p.id?'<p><a href="https://www.familysearch.org/tree/person/details/'+p.id+'" target="_blank" rel="noopener">Open on FamilySearch</a></p>':""));
+}
+function storyCard(s){showCard("<h3>"+s.t+"</h3><p>"+s.y+" · "+s.p+sn(s)+"</p><p>"+s.x+"</p>"+(s.d===3?"<p><b>Family papers.</b> Not in the tree, and the link does not hold.</p>":s.d===2?"<p><b>Unproven.</b> In the tree, but nobody has checked the links for this page.</p>":s.d?"<p><b>Doubtful.</b> In the tree, but probably wrong.</p>":"")+(journey?'<p><button class="btn" id="jbtn">Show the route from here to '+ROOT+'</button></p>':""));const jb=$("jbtn");if(jb)jb.onclick=()=>journeyCard();}
+function hitAt(x,y){let best=null,bd=1e9;for(const h of hits){const d=Math.hypot(h[0]-x,h[1]-y);if(d<h[2]+tol&&d<bd){bd=d;best=h[3];}}return best;}
+
+// controls
+$("slider").addEventListener("input",e=>{stop();setYear(+e.target.value);});
+function stop(){if(playing){cancelAnimationFrame(playing);playing=null;$("play").textContent="▶ Play";$("play").setAttribute("aria-label","Play through time");draw();}}
+$("play").onclick=()=>{ if(playing){stop();return;} if(journey&&journey.ev){journey=null;$("card").style.display="none";}if(journey)setYear(Math.max(YMIN,journey.p.by-3),true); else if(year>=2026)setYear(Math.max(YMIN,FAMILY.playFrom||YMIN)); let last=performance.now(),acc=year; playing=1; $("play").textContent="❚❚ Pause";$("play").setAttribute("aria-label","Pause");
+  (function tick(t){acc+=(t-last)/1000*(journey?11:14);last=t;if(acc>=2026){setYear(2026,true);stop();return;}if(Math.round(acc)!==year)setYear(acc,true);if(journey){followJ();draw();}playing=requestAnimationFrame(tick);})(last); };
+(FAMILY.jumps||[1200,1400,1620,1700,1776,1850,1900,1950]).filter(y=>y>=YMIN).map(y=>[String(y),y]).concat([["Today",2026]]).forEach(j=>{const b=document.createElement("button");b.textContent=j[0];b.onclick=()=>{stop();setYear(j[1]);};$("jumps").appendChild(b);});
+$("zin").onclick=()=>{zoom=Math.min(9,zoom*1.4);draw();};$("zout").onclick=()=>{zoom=Math.max(.7,zoom/1.4);draw();};
+cv.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.7,Math.min(9,zoom*(e.deltaY<0?1.12:.89)));draw();},{passive:false});
+let dragFrom=null,moved=false,pinch=null,multi=false,tol=6;const pts=new Map();
+function pdist(){const v=[...pts.values()];return Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1]);}
+function endPtr(e){pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===1){const v=[...pts.values()][0];dragFrom=[v[0],v[1],rot[0],rot[1]];}if(pts.size===0&&multi){multi=false;dragFrom=null;draw();return true;}return multi;}
+cv.addEventListener("pointercancel",e=>{endPtr(e);if(!pts.size){dragFrom=null;draw();}});
+cv.addEventListener("pointerdown",e=>{tol=e.pointerType==="touch"?16:6;pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);if(pts.size===2){multi=true;stop();pinch={d:pdist()||1,z:zoom};dragFrom=null;$("tip").style.display="none";return;}if(pts.size>2)return;dragFrom=[e.clientX,e.clientY,rot[0],rot[1]];moved=false;});
+cv.addEventListener("pointermove",e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);if(pinch&&pts.size>=2){zoom=Math.max(.7,Math.min(9,pinch.z*pdist()/pinch.d));draw();return;}if(multi&&!dragFrom)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(dragFrom){const dx=e.clientX-dragFrom[0],dy=e.clientY-dragFrom[1];if(Math.abs(dx)+Math.abs(dy)>(tol>6?8:3))moved=true;if(!moved)return;const k=.28/zoom;rot=[dragFrom[2]+dx*k,Math.max(-85,Math.min(85,dragFrom[3]-dy*k))];draw();$("tip").style.display="none";return;}
+  const h=hitAt(x,y),tip=$("tip"),a=h?null:arcAt(x,y),ha=a&&!a[3]?a[0]:null,hk=a&&a[3]?a[3].key:null; if(ha!==hoverArc||hk!==hoverKey){hoverArc=ha;hoverKey=hk;draw();}
+  if(!h&&!a){tip.style.display="none";cv.style.cursor="";return;}
+  cv.style.cursor="pointer";
+  tip.innerHTML=h?(h.t?"<b>"+h.t+"</b><br>"+h.y+" · "+h.p:face(h,44)+"<b>"+h.n+"</b><br>"+yrsOf(h)+(h.pl?"<br>Born in "+h.pl:"")+(relGP(h)?"<br>"+relGP(h):"")+(h.sc===0?"<br>No records attached":"")+"<br>Click to trace this journey")
+    :(a[3]&&a[3].n>1)?"<b>"+a[3].n+" people made this move</b><br>"+routeName(a[3])+"<br>Born "+Math.min(...a[3].m.map(m=>m[1].by))+"–"+Math.max(...a[3].m.map(m=>m[1].by))+"<br>Click to list them"
+    :"<b>"+a[0].n+" → "+a[1].n+"</b><br>"+(a[0].pl||"Place not recorded")+" ("+a[0].by+") → "+(a[1].pl||"Place not recorded")+" ("+a[1].by+")<br>Click to trace this line";
+  tip.style.display="block";tip.style.left=Math.max(4,Math.min(x+14,W-270))+"px";tip.style.top=Math.max(4,y-10)+"px";});
+cv.addEventListener("pointerup",e=>{if(endPtr(e))return;const was=dragFrom;dragFrom=null;if(!was)return;if(moved){draw();return;}const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=hitAt(x,y);
+  if(h&&h.t){openStory(h);return;}
+  const a=h?null:arcAt(x,y);if(a&&a[3]&&a[3].n>1){routeCard(a[3]);return;}const p=h||(a&&a[0]);if(!p){draw();return;}
+  stop();selStory=null;hoverArc=null;setJourney(p);journeyCard();draw();sidebar();});
+cv.addEventListener("pointerleave",()=>{$("tip").style.display="none";if(hoverArc||hoverKey){hoverArc=null;hoverKey=null;draw();}});
+
+// sidebar content
+function herBars(k){const rows=HER[k],mx=rows[0][1];$("herbars").innerHTML=rows.map(r=>'<div class="bar"><span>'+r[0]+'</span><i style="width:'+(r[1]/mx*100)+'%"></i><span>'+r[1].toFixed(1)+'%</span></div>').join("");}
+function setHer(k){$("seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.k===k));herBars(k);}
+HERN.forEach(h=>{const b=document.createElement("button");b.dataset.k=h[0];b.textContent=h[1];b.onclick=()=>setHer(h[0]);$("seg").appendChild(b);});setHer("kids");
+function markGP(){document.querySelectorAll("#gps button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===sideF));}
+function filterStories(){document.querySelectorAll("#stories .story").forEach(el=>{const s=STORIES[+el.dataset.i];el.style.display=(sideF<0||s.b<0||Math.floor(s.b/2)===sideF)?"":"none";});
+  $("storysub").textContent=sideF<0?"Click one to jump to that year and place, and to light up that family's route down to "+ROOT+".":"Showing "+GP[sideF].short+"'s side. Choose Show everyone at the top to see all the stories.";}
+function pickGP(i){stop();selStory=null;sideF=i;markGP();filterStories();
+  if(i<0){journey=null;$("card").style.display="none";setHer("kids");draw();sidebar();return;}
+  const g=GP[i],p=P.find(q=>q.n===g.f&&q.by===g.by);setHer(g.k);
+  if(p){setJourney(p);setYear(Math.max(year,p.by),true);if(p.jl)flyTo(p.lo,p.la);journeyCard();}draw();sidebar();}
+GP.forEach((g,i)=>{const b=document.createElement("button");b.dataset.i=i;b.setAttribute("aria-pressed","false");b.style.borderLeftColor=g.c;b.innerHTML="<strong>"+g.n+"</strong><span>"+(g.yrs?g.yrs+" · ":"")+g.lines+"</span>";b.onclick=()=>pickGP(i);$("gps").appendChild(b);});
+{const b=document.createElement("button");b.className="all";b.dataset.i=-1;b.setAttribute("aria-pressed","true");b.textContent="Show everyone";b.onclick=()=>pickGP(-1);$("gps").appendChild(b);}
+BR.forEach((b,i)=>{const el=document.createElement("button");el.setAttribute("aria-pressed","true");el.innerHTML='<b style="background:'+b.c+'"></b><span>'+b.n+'<br><span style="color:var(--muted)">'+GP[Math.floor(i/2)].short+"'s "+(i%2?"mother's":"father's")+" family"+'</span></span>';
+  el.onclick=()=>{if(hidden.has(i))hidden.delete(i);else hidden.add(i);el.setAttribute("aria-pressed",!hidden.has(i));draw();sidebar();};
+  el.onmouseenter=el.onfocus=()=>{spot=i;draw();};el.onmouseleave=el.onblur=()=>{spot=-1;draw();};$("lines").appendChild(el);});
+STORIES.forEach((s,i)=>{const el=document.createElement("button");el.className="story";el.dataset.i=i;el.style.borderLeftColor=sc(s);
+  el.innerHTML='<span class="y">'+s.y+'</span><span><strong>'+s.t+'</strong><em>'+s.p+'</em>'+(s.d?'<small>'+(s.d===3?'Family papers':s.d===2?'Unproven':'Doubtful')+'</small>':'')+'</span>';
+  el.onclick=()=>{openStory(s);if(innerWidth<=900)$("globe").scrollIntoView({behavior:"smooth",block:"center"});};$("stories").appendChild(el);});
+
+new ResizeObserver(resize).observe($("globe"));
+new MutationObserver(()=>{draw();drawStrip();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+{const mq=matchMedia("(max-width:700px)"),place=()=>{(mq.matches?$("cardslot"):$("globe")).appendChild($("card"));};place();mq.addEventListener("change",place);
+ if(COARSE){$("hint").textContent="Drag to turn · pinch to zoom · tap a dot or a line";document.querySelectorAll(".side .sub,.how span").forEach(el=>{el.textContent=el.textContent.replace("Point at one to spotlight it. Click to hide or show it.","Tap one to hide or show it.").replace(/\bClick\b/g,"Tap");});}}
+document.querySelectorAll("#lmode button").forEach(b=>b.onclick=()=>{lineMode=b.dataset.m;document.querySelectorAll("#lmode button").forEach(x=>x.classList.toggle("on",x===b));hoverArc=null;hoverKey=null;draw();});
+// bundled routes
+function modeOf(a){const m={};let best="",bn=0;for(const v of a){if(!v)continue;m[v]=(m[v]||0)+1;if(m[v]>bn){bn=m[v];best=v;}}return best;}
+function routeName(B){let from=modeOf(B.m.map(m=>m[0].c)),to=modeOf(B.m.map(m=>m[1].c));if(from===to||!from||!to){from=modeOf(B.m.map(m=>m[0].pl))||from;to=modeOf(B.m.map(m=>m[1].pl))||to;}return (from||"Place not recorded")+" → "+(to||"Place not recorded");}
+function routeCard(B){stop();selStory=null;const ms=B.m.slice().sort((x,y)=>x[1].by-y[1].by);
+  showCard("<h3>"+routeName(B)+"</h3><p>"+B.n+" people in the family made this move. Each line below is a parent and the child born at the far end.</p>"+'<ul class="evp">'+ms.map(m=>'<li><button data-i="'+m[0].i+'"><b>'+m[0].n+"</b> · "+yrsOf(m[0])+"<span>"+(m[0].pl||"Place not recorded")+" → "+m[1].n+", born "+m[1].by+(m[1].pl?" in "+m[1].pl:"")+"</span></button></li>").join("")+"</ul><p>"+(COARSE?"Tap":"Click")+" a name to follow that person's line down to "+ROOT+".</p>");
+  $("card").querySelectorAll(".evp button").forEach(b=>b.onclick=()=>{const p=P[+b.dataset.i];setJourney(p);journeyCard();draw();sidebar();});}
+// famous events
+function openEvent(e){stop();selStory=null;hoverArc=null;const ids=e.who.map(w=>w[0]);journey={p:null,down:[],ds:new Set(ids),up:new Set(),ev:e};setYear(e.y,true);flyTo(e.lo,e.la);
+  showCard("<h3>"+e.t+"</h3><p>"+(e.y0===e.y1?e.y0:e.y0+"–"+e.y1)+" · "+ids.length+(ids.length===1?" ancestor":" ancestors")+"</p><p>"+e.x+'</p><ul class="evp">'+e.who.map(w=>{const p=P[w[0]];return '<li><button data-i="'+w[0]+'"><b>'+p.n+"</b> · "+yrsOf(p)+(w[2]==="r"?' <i class="ok">In outside records</i>':w[2]==="d"?' <i class="dis">Disputed</i>':"")+"<span>"+w[1]+" · "+(relGP(p)||rel(p)+" of "+ROOT+"")+"</span></button></li>";}).join("")+"</ul><p>"+(COARSE?"Tap":"Click")+" a name to follow that person's line down to "+ROOT+". Entries without a tag rest on the family tree alone.</p>");
+  $("card").querySelectorAll(".evp button").forEach(b=>b.onclick=()=>{const p=P[+b.dataset.i];stop();setJourney(p);journeyCard();if(p.jl)flyTo(p.lo,p.la);draw();sidebar();});
+  draw();sidebar();if(innerWidth<=900)$("globe").scrollIntoView({behavior:"smooth",block:"start"});}
+EVENTS.forEach((e,i)=>{const el=document.createElement("button");el.className="story";el.innerHTML='<span class="y">'+e.y0+'</span><span><strong>'+e.t+'</strong><em>'+e.who.length+(e.who.length===1?" ancestor":" ancestors")+'</em></span>';el.onclick=()=>openEvent(e);$("evs").appendChild(el);});
+$("hist").addEventListener("click",ev=>{const b=ev.target.closest("b.ev");if(b)openEvent(EVENTS[+b.dataset.e]);});
+$("hist").addEventListener("keydown",ev=>{const b=ev.target.closest("b.ev");if(b&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openEvent(EVENTS[+b.dataset.e]);}});
+// name search
+{const q=$("q"),qr=$("qr"),nz=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let res=[];
+ const close=()=>{qr.style.display="none";};
+ const go=p=>{close();q.value=p.n;q.blur();stop();selStory=null;hoverArc=null;if(p.w==="K"){setJourney(null);setYear(2026);flyTo(p.lo,p.la);return;}
+   setJourney(p);setYear(Math.min(2026,p.dy==="L"?2026:p.by+25),true);journeyCard();if(p.jl)flyTo(p.lo,p.la);draw();sidebar();if(innerWidth<=900)$("globe").scrollIntoView({behavior:"smooth",block:"start"});};
+ const run=()=>{const t=nz(q.value.trim());if(t.length<2){close();return;}const ws=t.split(/\s+/);
+   res=P.filter(p=>{const n=nz(p.n);return ws.every(w=>n.includes(w));}).sort((a,b)=>(a.d-b.d)||(a.by-b.by)).slice(0,12);
+   qr.innerHTML=res.length?res.map((p,i)=>'<li><button data-i="'+i+'">'+p.n+'<span>'+yrsOf(p)+(p.pl?" · "+p.pl:"")+" · "+(p.w==="K"?ROOT:rel(p).toLowerCase())+'</span></button></li>').join(""):'<li class="none">No one by that name in the atlas.</li>';
+   qr.style.display="block";qr.querySelectorAll("button").forEach(b=>b.onclick=()=>go(res[+b.dataset.i]));};
+ q.addEventListener("input",run);q.addEventListener("focus",run);q.addEventListener("keydown",e=>{if(e.key==="Enter"&&res.length){e.preventDefault();go(res[0]);}if(e.key==="Escape"){close();q.blur();}});
+ document.addEventListener("pointerdown",e=>{if(!e.target.closest(".find"))close();});}
+// first-visit welcome
+{let seen=false;try{seen=localStorage.getItem("atlasWelcome")==="1";}catch(e){}const w=$("welcome");if(!seen)w.style.display="block";$("wx").onclick=()=>{w.style.display="none";try{localStorage.setItem("atlasWelcome","1");}catch(e){}resize();};}
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{draw();drawStrip();});
+document.title=FAMILY.title||"Family atlas";
+{const k=KIDS.names||[KIDS.label],cls=["k1","k2","k3"],h=k.map((n,i)=>'<span class="'+cls[i%3]+'">'+n+'</span>');$("h1").innerHTML="Where "+(h.length>1?h.slice(0,-1).join(", ")+" &amp; "+h[h.length-1]+" come":h[0]+" comes")+" from";}
+document.querySelectorAll(".rootl").forEach(el=>el.textContent=ROOT);
+$("fnote").textContent=FAMILY.note||"";$("fcontact").textContent=FAMILY.contact||"";
+$("slider").min=YMIN;
+loadMap(year);sidebar();
+fetch("data.json").then(r=>r.json()).then(d=>{parse(d);draw();drawStrip();sidebar();}).catch(()=>{$("alivesub").textContent="The family data file did not load. Reload the page to try again.";});
+</script>
+</body>
+</html>
